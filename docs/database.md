@@ -13,6 +13,12 @@ How the Kiwi Fairways data is stored and read. The site reads everything with th
 
 Where a club has several layouts, the site uses the one with the lowest `course_layouts.id`.
 
+## What the price fields mean (the user's rules)
+
+- `unaffiliated_gf` / `affiliated_gf`: an **18-hole adult weekday green fee, in high season**, for a visitor who isn't a member of any NZ golf club (unaffiliated) or is a member of another NZ club (affiliated).
+- `full_membership`: the **full adult playing membership for a year, not counting any joining fee**.
+- Any **joining fee** goes in `notes`, as do prices that don't fit the rules (e.g. seasonal rates, weekend-only, international visitor rates).
+
 ## How `course_stats` history works
 
 - There is one row per club per date. Rows are never overwritten; new figures are added as a new dated row.
@@ -106,9 +112,17 @@ Each course is linked to its golf.co.nz club number (e.g. Akarana = 100), added 
 
 - 377 of 378 courses are linked. **Apiti** is left null: no matching club found on golf.co.nz (revisit later).
 - Some clubs have two courses, and both courses share the club's number and member figures (by the user's choice): Millbrook Coronet/Remarkables (265), Taupo Centennial/Tauhara (533), Te Arai North/South (590), Royal Wellington Heretaunga/Terrace (480).
+- **Pegasus** (Canterbury) has closed but is still on the site and in all tables, by the user's choice (2026-12-28). To review later: delete it or hide it. golf.co.nz still lists 209 members.
 - golf.co.nz numbers of 900 and above are associations, societies and academies, not clubs; never match to those.
 - Renamed to match golf.co.nz: Northern Wairoa → **Baylys Beach** (club renamed; id still `northern_wairoa`), Chisholm Links → **Chisholm Links (Dunedin)** (it is Dunedin Golf Club, 135).
 - **Clinton**'s `location` was wrong (it had Linton Camp's spot in Manawatū, probably a Clinton/Linton mix-up). Fixed on 2026-12-28 to golf.co.nz's pin for 27 Merrie Creek Road, Clinton. If other locations look odd, compare them with golf.co.nz's `Latitude`/`Longitude` from `FindClubs`.
+
+## Emails (`course_info.email`)
+
+Filled on 2026-12-28 from golf.co.nz's club list (`FindClubs`) for 329 of 378 courses, only where the email was blank. Left out: golf.co.nz placeholder addresses (`<name>@golf.co.nz`) and a noreply address. Ngaruawahia's is a Golf Waikato accounts address, not the club's own.
+
+- About 40 are a person's own address (often a volunteer secretary), not a club address. The user chose to keep them.
+- The site doesn't display emails yet. The anon key can read every `course_info` column, so they are effectively public anyway. **Before showing emails on the site, check with the user about the personal ones.**
 
 ## Where golf.co.nz member numbers come from
 
@@ -118,12 +132,21 @@ Public, no login, checked 2026-12-28. golf.co.nz has no robots.txt and its terms
 - Don't use `GetClubDetails` for this: it returns 0 for the four breakdown fields and is about 75 KB because it includes the logo.
 - Club list: `POST https://www.golf.co.nz/api/clubs/FindClubs` with `pageSize` 500 returns all clubs (426 on 2026-12-28) with `ClubId`, `ClubName`, latitude and longitude. Only needed to link new courses.
 
-## Planned: golf.co.nz member collection (not built yet)
+## Collecting golf.co.nz member numbers (`scripts/collect-members.mjs`)
 
-Not monthly for now: a script the user runs when they want fresh numbers.
+Not monthly for now: the user runs it when they want fresh numbers (`node scripts/collect-members.mjs`, options `--limit N` to test on a few clubs, `--out <folder>`; default output is the Desktop). First full run: 2026-12-28, 377 rows added.
 
-- Go slowly: one club at a time, a few seconds apart, member counts only.
-- Show the results for the user to check, and save to Supabase only once they approve.
-- Each run adds one new `course_stats` row per club with the date, the four member numbers and `num_members` (their sum). Leave `full_membership`, `unaffiliated_gf` and `affiliated_gf` blank (null).
+- Goes slowly: one club at a time, 3 seconds apart, member counts only. Stops on a 403/429 or after 3 failures in a row; retries a failed club once after 10 seconds.
+- Reads with the public anon key only. It writes a CSV and an SQL file (`member_numbers_<date>.csv` / `.sql`); the user checks the CSV, then runs the SQL in the Supabase SQL Editor. The SQL skips any club that already has a row for that date.
+- Each run adds one new `course_stats` row per club with the date, the four member numbers and `num_members` (their sum). `full_membership`, `unaffiliated_gf` and `affiliated_gf` are left blank (null).
 - If a number is blank or 0 on golf.co.nz, store 0.
-- If a club can't be read at all (request fails, club not found, sum doesn't match `TotalMembers`), add **no row** for that club, so the site keeps its last good total. List those clubs in a short report at the end of each run.
+- If a club can't be read at all (request fails, club not found, sum doesn't match `TotalMembers`), it adds **no row** for that club, so the site keeps its last good total. Those clubs are listed in a short report at the end.
+
+## Green fees and membership prices (checked 2026-12-28)
+
+Read from each club's own website by Claude (no third-party sites), then reviewed by the user, following the price rules above. The prices were added to each course's **2026-12-28 row** (the member-numbers row) with an `update`, so there is still one row per course per date.
+
+- 218 of 378 courses got at least one new price (Canterbury 37, rest of the South Island 38, North Island 143). Where a price wasn't found it was left null, so the site keeps the older (May 2025) figure.
+- `notes` on those rows holds joining fees, levies, the year of the price list, and anything that didn't fit the rules (e.g. 9-hole courses, residents-only rates).
+- Not checked: courses with no website, only a Facebook page, or a site that blocked automated visits (all sporty.co.nz pages did). These need checking by hand.
+- Website addresses found to be wrong (fix later): Linton Camp (now a casino site), Porangahau (domain for sale), Gisborne Park, Dannevirke, Hawera, Mangakino, Piopio Aria, Westport, Rawhiti. Fairlie was fixed to `https://golf.fairlienz.com`. Rotorua is now called Arikikapakapa Golf Rotorua; Tara Iti is now members-only.
