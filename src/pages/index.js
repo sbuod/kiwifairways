@@ -107,15 +107,22 @@ export default function Home() {
         }
         
         if (!error && data && data.length > 0) {
-          // If using regular query, keep only the most recent stats per course
+          // If using regular query, take each stat from the most recent row where it is filled in
+          // (matches the courses_with_distance RPC). The date is the newest row's date.
           let coursesWithLatestStats;
           if (!userLocation) {
+            const statFields = ['num_members', 'full_membership', 'unaffiliated_gf', 'affiliated_gf'];
             coursesWithLatestStats = data.map(course => {
-              const sortedStats = course.course_stats?.sort((a, b) => new Date(b.date) - new Date(a.date)) || [];
-              return {
-                ...course,
-                course_stats: sortedStats.length > 0 ? [sortedStats[0]] : []
-              };
+              const sortedStats = [...(course.course_stats || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+              if (sortedStats.length === 0) {
+                return { ...course, course_stats: [] };
+              }
+              const latest = { date: sortedStats[0].date };
+              for (const field of statFields) {
+                const row = sortedStats.find(s => s[field] !== null && s[field] !== undefined);
+                latest[field] = row ? row[field] : null;
+              }
+              return { ...course, course_stats: [latest] };
             });
           } else {
             // RPC function should already return properly formatted data
