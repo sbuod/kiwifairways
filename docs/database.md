@@ -8,7 +8,7 @@ How the Kiwi Fairways data is stored and read. The site reads everything with th
 |---|---|---|
 | `course_info` | One row per club | `id` (text slug, e.g. `queenstown`), `name`, `region`, `location` (PostGIS point), `website`, `facebook`, `instagram`, `email` |
 | `course_layouts` | Physical course details; a club can have more than one layout | `course_id`, `name`, `holes`, `par`, `rating`, `slope`, `length` |
-| `course_stats` | Dated history of member numbers and prices | `course_id`, `date`, `num_members`, `full_membership`, `unaffiliated_gf`, `affiliated_gf`, `notes` |
+| `course_stats` | Dated history of member numbers and prices | `course_id`, `date`, `num_members`, `men`, `women`, `junior_men`, `junior_women`, `full_membership`, `unaffiliated_gf`, `affiliated_gf`, `notes` |
 | `course_rankings` | Third-party rankings (top100, nzgolfrankings, agd) | `course_id`, `source`, `rank`, `edition_year`, `source_url`. Created by `supabase/migrations/20260926000000_course_rankings.sql`; currently empty |
 
 Where a club has several layouts, the site uses the one with the lowest `course_layouts.id`.
@@ -92,7 +92,17 @@ end as distance_km
   order by distance_km nulls last
 ```
 
-## Planned (not built yet)
+## Member breakdown columns
 
-- Add `men`, `women`, `junior_men` and `junior_women` columns to `course_stats`. When added, decide whether they follow the same latest-non-null rule, and update both places above.
-- A monthly job that collects member numbers from golf.co.nz and adds them as new dated `course_stats` rows, with prices left blank.
+`course_stats` has `men`, `women`, `junior_men` and `junior_women` (whole numbers, 0 or more), added in the Supabase SQL Editor on 2026-12-28 (no migration file is kept in this repo).
+
+- `num_members` remains the stored total and equals men + women + junior_men + junior_women. The existing totals were added up by hand from the same four golf.co.nz figures before being entered, so old and new totals are counted the same way.
+- Older rows have only the total; the four columns are null. They could be filled in later from the user's original spreadsheet.
+- The site shows only the total for now. If the breakdown is ever shown, it should follow the latest-non-null rule, in both places above.
+
+## Planned: monthly golf.co.nz job (not built yet)
+
+- Each month, add one new `course_stats` row per club with the date, the four member numbers and `num_members` (their sum). Leave `full_membership`, `unaffiliated_gf` and `affiliated_gf` blank (null).
+- If a number is blank or 0 on golf.co.nz, store 0.
+- If a club can't be read at all (page fails, club not found, layout changed), add **no row** for that club that month, so the site keeps its last good total. List those clubs in a short report at the end of each run.
+- Before the first real run, compare a few clubs against their current totals as a sanity check.

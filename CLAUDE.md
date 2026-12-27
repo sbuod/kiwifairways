@@ -59,7 +59,7 @@ Pushing to `main` publishes the live site (kiwifairways.co.nz) via `.github/work
 Main Supabase tables:
 - `course_info`: Core course data (id, name, region, location, website, socials)
 - `course_layouts`: Course physical details (holes, par, rating, slope, length)
-- `course_stats`: Dated history, one row per club per date (num_members, full_membership, unaffiliated_gf, affiliated_gf, notes, date)
+- `course_stats`: Dated history, one row per club per date (num_members, men, women, junior_men, junior_women, full_membership, unaffiliated_gf, affiliated_gf, notes, date). `num_members` is the stored total of the four member columns
 - `course_rankings`: Third-party rankings (currently empty)
 
 **Important**: The Supabase RPC function `courses_with_distance` calculates distances from a user's location to all courses. It is called from `src/pages/index.js` when `userLocation` is set. It lives in the Supabase dashboard, not in this repo; don't change it unless the user asks.
