@@ -57,7 +57,7 @@ Pushing to `main` publishes the live site (kiwifairways.co.nz) via `.github/work
 **Full database notes, including a reference copy of the `courses_with_distance` function, are in [docs/database.md](docs/database.md).** Read it before changing anything that touches the database.
 
 Main Supabase tables:
-- `course_info`: Core course data (id, name, region, location, website, socials)
+- `course_info`: Core course data (id, name, region, location, website, socials, golfnz_club_id)
 - `course_layouts`: Course physical details (holes, par, rating, slope, length)
 - `course_stats`: Dated history, one row per club per date (num_members, men, women, junior_men, junior_women, full_membership, unaffiliated_gf, affiliated_gf, notes, date). `num_members` is the stored total of the four member columns
 - `course_rankings`: Third-party rankings (currently empty)
