@@ -1,12 +1,12 @@
 self.__BUILD_MANIFEST = {
   "/": [
-    "static/chunks/1zo37tuxv6-ax.js"
+    "static/chunks/37poeg64hpb2i.js"
   ],
   "/_error": [
     "static/chunks/0kygas6pyqi28.js"
   ],
   "/activity": [
-    "static/chunks/373cnfhjnjigx.js"
+    "static/chunks/0pde3ziidna8g.js"
   ],
   "/login": [
     "static/chunks/1b_85cfvn5j4m.js"
