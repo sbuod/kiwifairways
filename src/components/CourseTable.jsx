@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { DataTable } from 'mantine-datatable';
-import { Anchor, Group, Text, Tooltip } from '@mantine/core';
+import { Group, Text, Tooltip } from '@mantine/core';
 import { IconExternalLink } from '@tabler/icons-react';
 import classes from '../styles/coursetable.module.css';
+
+// Rankings are hidden for now: no columns, no picker group and
+// no data fetch. Set to true to bring them back (see CLAUDE.md first).
+export const SHOW_RANKINGS = false;
 
 // Ranking sources, in column order. `source` matches course_rankings.source.
 export const RANKING_SOURCES = [
@@ -23,11 +27,11 @@ export const COLUMN_GROUPS = [
       { accessor: 'full_membership', label: 'Full Membership' },
     ],
   },
-  {
+  ...(SHOW_RANKINGS ? [{
     id: 'rankings',
     label: 'Rankings',
     columns: RANKING_SOURCES.map(({ accessor, name }) => ({ accessor, label: name })),
-  },
+  }] : []),
   {
     id: 'course',
     label: 'Course',
@@ -152,11 +156,11 @@ export function getColumns({ showDistance }) {
       render: (record) => formatMembership(record.full_membership),
     },
     // Rankings
-    ...[
+    ...(!SHOW_RANKINGS ? [] : [
       ['Top 100', 'NZ ranking by Top 100 Golf Courses'],
       ['NZ Golf', 'NZ ranking by NZ Golf Rankings'],
       ['Australian GD', 'NZ ranking by Australian Golf Digest'],
-    ].map(([label, tip], i) => {
+    ]).map(([label, tip], i) => {
       const { accessor } = RANKING_SOURCES[i];
       return {
         accessor,
@@ -433,17 +437,6 @@ export default function CourseTable({ courses, rankings, columns, search, region
         <Text size="xs" c="dimmed">
           {`Showing ${records.length} of ${courses.length} courses`}
         </Text>
-        <Group gap="4px 6px">
-          <Text size="xs" c="dimmed">Rankings courtesy of</Text>
-          {RANKING_SOURCES.map(({ source, name, url }, i) => (
-            <React.Fragment key={source}>
-              {i > 0 && <Text size="xs" c="dimmed" aria-hidden="true">·</Text>}
-              <Anchor href={url} target="_blank" rel="noopener noreferrer" size="xs" className={classes.creditLink}>
-                {name}
-              </Anchor>
-            </React.Fragment>
-          ))}
-        </Group>
       </Group>
     </div>
   );

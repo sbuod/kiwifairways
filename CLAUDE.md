@@ -125,6 +125,10 @@ When a user selects a location via LocationSearch:
 - Each field (`num_members`, `full_membership`, `unaffiliated_gf`, `affiliated_gf`) is taken from the newest row where it is not null; the shown date is the newest row's date
 - This rule is applied in two places that must stay in step: client-side in `src/pages/index.js` (no location set) and in the `courses_with_distance` RPC (location set). See [docs/database.md](docs/database.md)
 
+### Rankings (Hidden)
+
+The three ranking columns and their picker group are switched off with `SHOW_RANKINGS = false` in `src/components/CourseTable.jsx` (bump `COLUMNS_STORAGE_KEY` in `src/pages/index.js` when changing it). Hiding columns does not make the data private: that depends on the read policy on `course_rankings`. The "Rankings courtesy of" credit line under the table was deleted; add credits back if rankings are shown publicly again. Top 100's terms ban showing its rankings without written permission. Possible future: show rankings only to the user when logged in.
+
 ### Disabled Features (Not Yet Launched)
 
 Auth, login, scoring, and courses-played features are built but disabled for the current deployment. To re-enable:

@@ -5,13 +5,13 @@ import { useDataTableColumns } from 'mantine-datatable';
 import Filters, { ActiveFilterPills } from "../components/Filters";
 import ColumnPicker from "../components/ColumnPicker";
 import LocationSearch from "../components/LocationSearch";
-import CourseInfoTable, { COLUMN_GROUPS, RANKING_SOURCES, getColumns } from "../components/CourseTable";
+import CourseInfoTable, { COLUMN_GROUPS, RANKING_SOURCES, SHOW_RANKINGS, getColumns } from "../components/CourseTable";
 import { Header } from '../components/Header';
 import { supabase } from "../lib/supabase";
 
 // Bump the version whenever column defaults change, so returning visitors
 // pick up the new defaults instead of their saved choice
-const COLUMNS_STORAGE_KEY = 'kf-columns-v1';
+const COLUMNS_STORAGE_KEY = 'kf-columns-v2';
 
 export default function Home() {
   const [courses, setCourses] = useState([]);
@@ -46,6 +46,8 @@ export default function Home() {
   // the plain query and the courses_with_distance RPC. Only the latest
   // edition of each source is used.
   useEffect(() => {
+    if (!SHOW_RANKINGS) return;
+
     async function fetchRankings() {
       const { data, error } = await supabase
         .from('course_rankings')
