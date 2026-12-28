@@ -1,6 +1,6 @@
 # Database (Supabase)
 
-How the Kiwi Fairways data is stored and read. The site reads everything with the public anon key; nothing on the site writes to these tables.
+How the Kiwi Fairways data is stored and read. The site reads everything with the public anon key (which can't read `course_rankings`); nothing on the site writes to these tables.
 
 ## Tables
 
@@ -9,7 +9,7 @@ How the Kiwi Fairways data is stored and read. The site reads everything with th
 | `course_info` | One row per club | `id` (text slug, e.g. `queenstown`), `name`, `region`, `location` (PostGIS point), `website`, `facebook`, `instagram`, `email`, `golfnz_club_id` |
 | `course_layouts` | Physical course details; a club can have more than one layout | `course_id`, `name`, `holes`, `par`, `rating`, `slope`, `length` |
 | `course_stats` | Dated history of member numbers and prices | `course_id`, `date`, `num_members`, `men`, `women`, `junior_men`, `junior_women`, `full_membership`, `unaffiliated_gf`, `affiliated_gf`, `notes` |
-| `course_rankings` | Third-party rankings (top100, nzgolfrankings, agd) | `course_id`, `source`, `rank`, `edition_year`, `source_url`. Created by `supabase/migrations/20260926000000_course_rankings.sql`; currently empty |
+| `course_rankings` | Third-party rankings (top100, nzgolfrankings, agd) | `course_id`, `source`, `rank`, `edition_year`, `source_url`. Created by `supabase/migrations/20260926000000_course_rankings.sql`. **Private** since 2026-12-28; see [Course rankings](#course-rankings-course_rankings) |
 
 Where a club has several layouts, the site uses the one with the lowest `course_layouts.id`.
 
@@ -150,3 +150,31 @@ Read from each club's own website by Claude (no third-party sites), then reviewe
 - `notes` on those rows holds joining fees, levies, the year of the price list, and anything that didn't fit the rules (e.g. 9-hole courses, residents-only rates).
 - Not checked: courses with no website, only a Facebook page, or a site that blocked automated visits (all sporty.co.nz pages did). These need checking by hand.
 - Wrong website addresses fixed on 2026-12-28: Dannevirke (now `https://www.dannevirkegolf.co.nz`), Porangahau (now `https://www.sporty.co.nz/porangahaugolf`), Westport (now `https://westportgolfclub.nz/`) and Rawhiti (now `https://www.rawhitigolf.co.nz/`); the last two were supplied by the user. Set to null because the old address was dead and no replacement was found: Linton Camp (old domain is now a casino site), Gisborne Park, Hawera, Piopio Aria. Mangakino was already null. golf.co.nz still lists dead addresses for some of these, so don't copy them back from there. Fairlie was fixed to `https://golf.fairlienz.com`. Rotorua is now called Arikikapakapa Golf Rotorua; Tara Iti is now members-only.
+
+## Course rankings (`course_rankings`)
+
+Filled on 2026-12-28 through the Supabase SQL Editor. Hidden from the site (`SHOW_RANKINGS = false`, see CLAUDE.md).
+
+| `source` | List | `edition_year` | Rows |
+|---|---|---|---|
+| `nzgolfrankings` | NZ Golf Rankings Top 40, 2026-27 | 2026 | 40 |
+| `agd` | Australian Golf Digest NZ Top 50, 2025/26 | 2025 | 50 |
+| `top100` | Top 100 Golf Courses NZ Top 50, pasted in by the user | 2026 (a guess: the page showed no year) | 50 |
+
+- **Private:** the "Rankings are publicly readable" policy was dropped on 2026-12-28, so the anon key gets no rows. The migration file still creates that policy; don't re-run it as is.
+- **Don't simply restore that policy:** it would publish all three lists. Top 100's terms ban automated collection, and ban showing its rankings on another site without written permission. The other two publishers haven't been asked for permission. To show only some lists, limit the policy by `source`.
+- If rankings are ever shown publicly, credit the publishers (the credit line was deleted from the site).
+
+Names that were matched to a differently named course:
+
+| Publisher's name | `course_id` |
+|---|---|
+| Christchurch | `shirley_christchurch` |
+| Hamilton | `st_andrews_hamilton` |
+| Otago | `balmacewen_otago` |
+| Wanganui | `belmont_links_wanganui` |
+| Dunedin (Chisholm Links) | `chisholm_links` |
+| Kaitaia | `90_mile_beach` |
+| Poverty Bay | `awapuni_links` |
+| Wairakei | `wairakei_international` (18 holes, not `wairakei_resort`) |
+| Royal Wellington | `royal_wellington_heretaunga` (18 holes, not the 9-hole `royal_wellington_terrace`) |

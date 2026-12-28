@@ -60,7 +60,7 @@ Main Supabase tables:
 - `course_info`: Core course data (id, name, region, location, website, socials, golfnz_club_id)
 - `course_layouts`: Course physical details (holes, par, rating, slope, length)
 - `course_stats`: Dated history, one row per club per date (num_members, men, women, junior_men, junior_women, full_membership, unaffiliated_gf, affiliated_gf, notes, date). `num_members` is the stored total of the four member columns
-- `course_rankings`: Third-party rankings (currently empty)
+- `course_rankings`: Third-party rankings (filled, but private and hidden from the site; see docs/database.md)
 
 **Important**: The Supabase RPC function `courses_with_distance` calculates distances from a user's location to all courses. It is called from `src/pages/index.js` when `userLocation` is set. It lives in the Supabase dashboard, not in this repo; don't change it unless the user asks.
 
@@ -87,12 +87,8 @@ Access the auth context in any component with `useAuth()` hook. The login page (
 
 - **CourseTable** (`src/components/CourseTable.jsx`): Data table with fixed column widths. On small screens the table scrolls horizontally. Handles sorting and distance display.
 - **Filters** (`src/components/Filters.jsx`): Search, region, holes, and location filtering
-- **LocationSearch** (`src/components/LocationSearch.jsx`): Geocoding integration for distance calculations
+- **LocationSearch** (`src/components/LocationSearch.jsx`): Geocoding for distance calculations; calls OpenStreetMap Nominatim directly from the browser (no API routes: the site is a static export)
 - **Header** (`src/components/Header.jsx`): Site branding and navigation
-
-### API Routes
-
-- `/api/geocode`: Proxies requests to OpenStreetMap Nominatim API for location search
 
 ### Environment Variables
 
@@ -140,6 +136,8 @@ Auth, login, scoring, and courses-played features are built but disabled for the
 - Replace the two placeholder `<div />`s with `<UserGreeting />` (left slot) and `<HamburgerMenu />` (right slot)
 
 **2. Pages that are built but unlinked:** `src/pages/login.js`, `src/pages/activity.js`, `src/pages/my-courses.js`
+
+Round tracking (part of the scoring feature) is described in [docs/round-tracking.md](docs/round-tracking.md).
 
 **3. Auth components** (no changes needed, already complete): `src/components/auth/AuthProvider.jsx`, `src/components/auth/UserGreeting.jsx`, `src/components/auth/HamburgerMenu.jsx`
 
