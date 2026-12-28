@@ -41,7 +41,7 @@ Pushing to `main` publishes the live site (kiwifairways.co.nz) via `.github/work
 
 ## Tech Stack
 
-- **Framework**: Next.js 16.3.6 (Pages Router, static export)
+- **Framework**: Next.js 16.5.3 (Pages Router, static export)
 - **React**: 19.0.0
 - **UI Libraries**:
   - Mantine 8.2.4 (core components and data tables)
