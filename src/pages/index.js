@@ -1,17 +1,19 @@
 import Head from 'next/head'
 import { useState, useEffect, useMemo } from "react";
-import { Container, Group } from '@mantine/core';
+import { Alert, Container, Group } from '@mantine/core';
 import { useDataTableColumns } from 'mantine-datatable';
 import Filters, { ActiveFilterPills } from "../components/Filters";
 import ColumnPicker from "../components/ColumnPicker";
 import LocationSearch from "../components/LocationSearch";
 import CourseInfoTable, { COLUMN_GROUPS, RANKING_SOURCES, SHOW_RANKINGS, getColumns } from "../components/CourseTable";
 import { Header } from '../components/Header';
+import { useAuth } from '../components/auth/AuthProvider';
 import { supabase } from "../lib/supabase";
+import { usePlayedCourses } from "../lib/usePlayedCourses";
 
 // Bump the version whenever column defaults change, so returning visitors
 // pick up the new defaults instead of their saved choice
-const COLUMNS_STORAGE_KEY = 'kf-columns-v2';
+const COLUMNS_STORAGE_KEY = 'kf-columns-v5';
 
 export default function Home() {
   const [courses, setCourses] = useState([]);
@@ -36,7 +38,13 @@ export default function Home() {
 
   // Column visibility (persisted to localStorage by mantine-datatable)
   const showDistance = !!(userLocation?.lat && userLocation?.lng);
-  const columns = useMemo(() => getColumns({ showDistance }), [showDistance]);
+  const { user } = useAuth();
+  const { playedByCourse, savingPlayed, playedError, togglePlayed } = usePlayedCourses(user?.id);
+  const showPlayed = !!user;
+  const columns = useMemo(
+    () => getColumns({ showDistance, showPlayed, onTogglePlayed: togglePlayed }),
+    [showDistance, showPlayed, togglePlayed]
+  );
   const { effectiveColumns, columnsToggle, setColumnsToggle, resetColumnsToggle } = useDataTableColumns({
     key: COLUMNS_STORAGE_KEY,
     columns,
@@ -211,6 +219,11 @@ export default function Home() {
           onHolesChange={setHoles}
           onClear={clearFilters}
         />
+        {user && playedError && (
+          <Alert color="red" radius="md" mb={20}>
+            {playedError}
+          </Alert>
+        )}
         {loading ? (
           <div className="loading-container">
             <div className="loading-spinner"></div>
@@ -220,6 +233,8 @@ export default function Home() {
           <CourseInfoTable
             courses={courses}
             rankings={rankings}
+            playedByCourse={playedByCourse}
+            savingPlayed={savingPlayed}
             columns={effectiveColumns}
             search={search}
             region={region}

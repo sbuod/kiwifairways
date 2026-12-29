@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, ActionIcon, Text } from '@mantine/core';
-import { IconHome, IconGolf, IconEdit, IconList, IconChartBar, IconLogout } from '@tabler/icons-react';
+import { IconHome, IconGolf, IconEdit, IconLogout } from '@tabler/icons-react';
 import { useAuth } from './AuthProvider';
 import { useRouter } from 'next/router';
 
@@ -31,7 +31,7 @@ export const HamburgerMenu = () => {
       withinPortal
     >
       <Menu.Target>
-        <ActionIcon size="lg" variant="subtle">
+        <ActionIcon size="lg" variant="subtle" aria-label="Menu">
           {/* Simple hamburger icon made with divs */}
           <div style={{
             display: 'flex',
@@ -72,7 +72,6 @@ export const HamburgerMenu = () => {
 
         <Menu.Divider />
 
-        {/* Menu options - we'll add functionality to these later */}
         <Menu.Item leftSection={<IconHome size={16} />} onClick={() => router.push('/')}>
           Home
         </Menu.Item>
@@ -83,14 +82,6 @@ export const HamburgerMenu = () => {
 
         <Menu.Item leftSection={<IconEdit size={16} />} onClick={() => router.push('/activity')}>
           Activity
-        </Menu.Item>
-
-        <Menu.Item leftSection={<IconList size={16} />}>
-          View My Rounds
-        </Menu.Item>
-
-        <Menu.Item leftSection={<IconChartBar size={16} />}>
-          My Stats
         </Menu.Item>
 
         <Menu.Divider />

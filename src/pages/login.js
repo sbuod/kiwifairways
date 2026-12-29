@@ -1,12 +1,12 @@
 import Head from 'next/head';
 import Image from 'next/image';
 import React, { useState, useEffect } from 'react';
-import { Container, Text, Stack, Paper, Button } from '@mantine/core';
+import { Alert, Container, Text, Stack, Paper, Button } from '@mantine/core';
 import { useAuth } from '../components/auth/AuthProvider';
 import { useRouter } from 'next/router';
 
 export default function LoginPage() {
-  const { login, isAuthenticated, loading } = useAuth();
+  const { login, isAuthenticated, loading, notice } = useAuth();
   const router = useRouter();
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState(null);
@@ -59,6 +59,13 @@ export default function LoginPage() {
         <Container size="sm" py="xl">
           <Paper shadow="md" p="xl" radius="md" style={{ marginTop: '50px' }}>
             <Stack spacing="lg" align="center">
+              {/* Shown when a sign-in was refused or didn't go through */}
+              {notice && (
+                <Alert color="kfGreen" radius="md" w="100%">
+                  {notice}
+                </Alert>
+              )}
+
               {/* Welcome message */}
               <Text size="xl" weight={600} align="center" color="dark">
                 Welcome to my not-so-secret login page :)
@@ -66,8 +73,8 @@ export default function LoginPage() {
 
               {/* Description text */}
               <Text size="md" align="center" color="dimmed" style={{ lineHeight: 1.6 }}>
-                I use this website to keep track of my playing stats and the courses I&apos;ve played -
-                you can too if you like. It doesn&apos;t cost anything but you&apos;ll need to login with a Google account.
+                I use this website to keep track of my playing stats and the courses I&apos;ve played.
+                Login is just for me at the moment, but you&apos;re welcome to browse all the courses.
               </Text>
 
               {/* Google Sign In Button */}

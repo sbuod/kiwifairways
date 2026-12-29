@@ -1,0 +1,152 @@
+/* The draggable list on the Played Courses page. It sits inside
+   .tableWrapper (coursetable.module.css), which defines the --ct-* colours,
+   and matches the look of the main table. */
+
+.box {
+  border: 1px solid var(--ct-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--ct-surface);
+  color: var(--ct-text-primary);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.header,
+.row {
+  display: grid;
+  grid-template-columns: 32px 48px minmax(150px, 1.2fr) minmax(100px, 0.8fr) 110px minmax(0, 2fr) 32px;
+  align-items: center;
+  column-gap: 10px;
+  padding: 0 12px;
+}
+
+.header {
+  min-height: 37px;
+  background: var(--ct-header-bg);
+  color: var(--ct-header-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rankTitle,
+.hole {
+  text-align: center;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  position: relative;
+  min-height: 50px;
+  padding-block: 6px;
+  background: var(--ct-surface);
+  border-top: 1px solid var(--ct-row-divider);
+}
+
+.row:nth-child(odd) {
+  background: var(--ct-zebra);
+}
+
+.row:hover {
+  background: var(--ct-row-hover);
+}
+
+.row[data-dragging] {
+  z-index: 1;
+  background: var(--ct-row-hover);
+  box-shadow: 0 4px 14px rgba(44, 42, 36, 0.25);
+}
+
+/* touch-action stops the page scrolling when the drag starts on the handle */
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ct-link-icon);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle:hover {
+  color: var(--ct-link);
+}
+
+.row[data-dragging] .handle {
+  cursor: grabbing;
+}
+
+/* 16px text stops iPhones zooming in when the box is tapped */
+.position {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ct-link);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.position:focus {
+  outline: 2px solid var(--ct-link);
+  background: #fff;
+}
+
+.name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.notes {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.divider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ct-border);
+  background: #EDE5CB;
+  font-size: 13px;
+}
+
+.divider span {
+  color: #7A735F;
+}
+
+.hint {
+  margin: 0;
+  padding: 60px 16px;
+  text-align: center;
+}
+
+@media (max-width: 834px) {
+  .header,
+  .row {
+    grid-template-columns: 32px 44px minmax(0, 1.4fr) minmax(0, 1fr) 32px;
+    column-gap: 8px;
+    padding-inline: 6px;
+  }
+
+  .header .hole,
+  .header .notes,
+  .row .hole,
+  .row .notes {
+    display: none;
+  }
+}

@@ -1,8 +1,10 @@
 import React from 'react';
 import Image from 'next/image';
 import { Center, Tooltip } from '@mantine/core';
+import { HamburgerMenu } from './auth/HamburgerMenu';
 import classes from '../styles/header.module.css';
 
+// The menu only shows when signed in
 export const Header = () => {
   return (
     <Center component="header" className={classes.header}>
@@ -16,6 +18,9 @@ export const Header = () => {
           className={classes.logo}
         />
       </Tooltip>
+      <div className={classes.menu}>
+        <HamburgerMenu />
+      </div>
     </Center>
   );
 };

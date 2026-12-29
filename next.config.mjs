@@ -4,6 +4,9 @@ const nextConfig = {
   // Static export has no image optimisation server
   images: { unoptimized: true },
   reactStrictMode: true,
+  // Don't let Next.js write its own notes for AI tools (AGENTS.md); see CLAUDE.md
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {

@@ -1,7 +1,15 @@
 /* src/styles/header.module.css */
 
 .header {
+  position: relative;
   padding: 8px 0 4px;
+}
+
+/* In the corner, so the logo stays centred */
+.menu {
+  position: absolute;
+  top: 8px;
+  right: 0;
 }
 
 /* 160px on desktop, scaling down to 96px on phones */

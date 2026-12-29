@@ -114,6 +114,11 @@
   gap: 6px;
 }
 
+.playedCheckbox {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 .fee {
   font-weight: 500;
   color: var(--ct-fee);
@@ -127,6 +132,29 @@
 
 .groupRuleStart {
   border-left: 1px solid var(--ct-group-rule);
+}
+
+.playedFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 10px;
+  padding: 0 16px;
+}
+
+.footerRight {
+  margin-left: auto;
+}
+
+.footerLink {
+  color: var(--ct-link);
+  font-weight: 500;
+}
+
+.footerLink:hover {
+  color: var(--ct-accent-hover);
 }
 
 .linkIcon {

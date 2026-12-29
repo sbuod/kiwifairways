@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { DataTable } from 'mantine-datatable';
-import { Group, Text, Tooltip } from '@mantine/core';
-import { IconExternalLink } from '@tabler/icons-react';
+import { Checkbox, Group, Text } from '@mantine/core';
+import { CourseName, Missing, courseColumnProps, headerTitle, tableStyleProps } from './tableStyle';
 import classes from '../styles/coursetable.module.css';
 
 // Rankings are hidden for now: no columns, no picker group and
@@ -61,8 +61,6 @@ const GROUP_OF = Object.fromEntries(
 // Empty values in these columns always sort last, in both directions
 const NULLS_LAST = RANKING_SOURCES.map((r) => r.accessor);
 
-const Missing = ({ children }) => <span className={classes.missing}>{children}</span>;
-
 const formatNumber = (value) => (value == null ? <Missing>TBC</Missing> : value);
 const formatCurrency = (value) => (value == null ? <Missing>TBC</Missing> : `$${value}`);
 const formatMembership = (value) => (value == null ? <Missing>TBC</Missing> : `$${value.toLocaleString('en-NZ')}`);
@@ -73,46 +71,19 @@ const formatDate = (value) =>
     ? new Date(value).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' })
     : <Missing>TBC</Missing>;
 
-const headerTitle = (label, tip) => (
-  <Tooltip label={<Text fz="xs">{tip}</Text>} color="var(--table-header-hover)" withArrow>
-    <span>{label}</span>
-  </Tooltip>
-);
-
 // All column definitions, in display order. Every column is always present so
 // useDataTableColumns keeps a stable order; Distance is hidden (not toggled)
-// until a location is set, and Course can't be toggled at all.
-export function getColumns({ showDistance }) {
+// until a location is set, Played until someone signs in, and Course can't be
+// toggled at all.
+export function getColumns({ showDistance, showPlayed, onTogglePlayed }) {
   return [
     {
       accessor: 'name',
       title: headerTitle('Course', 'Course name'),
       sortable: true,
       toggleable: false,
-      titleClassName: classes.courseName,
-      cellsClassName: classes.courseName,
-      // mantine-datatable's internal scroll/height measurement seems to key off
-      // a footer row existing at all, independent of its content or styling —
-      // keep an invisible one here; the real, visible text renders below the
-      // table (see the footer Group below) so it isn't boxed in by the table border.
-      footer: ' ',
-      footerClassName: classes.footerSpacer,
-      render: (record) => (
-        <span className={classes.courseNameCell}>
-          <span className={classes.courseNameText}>{record.name}</span>
-          {record.website && (
-            <a
-              href={record.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={record.website}
-              className={classes.linkIcon}
-            >
-              <IconExternalLink size={14} />
-            </a>
-          )}
-        </span>
-      ),
+      ...courseColumnProps,
+      render: (record) => <CourseName name={record.name} website={record.website} />,
     },
     {
       accessor: 'distance_km',
@@ -178,7 +149,7 @@ export function getColumns({ showDistance }) {
       title: headerTitle('Holes', 'Number of holes'),
       sortable: true,
       toggleable: true,
-      defaultToggle: false,
+      defaultToggle: true,
       textAlign: 'center',
       render: (record) => formatNumber(record.holes),
     },
@@ -187,7 +158,7 @@ export function getColumns({ showDistance }) {
       title: headerTitle('Par', 'Par for the hardest course rating'),
       sortable: true,
       toggleable: true,
-      defaultToggle: false,
+      defaultToggle: true,
       textAlign: 'center',
       render: (record) => formatNumber(record.par),
     },
@@ -196,7 +167,7 @@ export function getColumns({ showDistance }) {
       title: headerTitle('Rating', 'The hardest course rating. Each course will have easier options'),
       sortable: true,
       toggleable: true,
-      defaultToggle: false,
+      defaultToggle: true,
       textAlign: 'center',
       render: (record) => formatNumber(record.rating),
     },
@@ -205,7 +176,7 @@ export function getColumns({ showDistance }) {
       title: headerTitle('Slope', 'The hardest slope rating. Each course will have easier options'),
       sortable: true,
       toggleable: true,
-      defaultToggle: false,
+      defaultToggle: true,
       textAlign: 'center',
       render: (record) => formatNumber(record.slope),
     },
@@ -214,7 +185,7 @@ export function getColumns({ showDistance }) {
       title: headerTitle('Length', 'The longest the course can play, in metres. Each will have shorter options'),
       sortable: true,
       toggleable: true,
-      defaultToggle: false,
+      defaultToggle: true,
       textAlign: 'center',
       render: (record) => formatLength(record.length),
     },
@@ -224,7 +195,7 @@ export function getColumns({ showDistance }) {
       title: headerTitle('# Members', 'Total number of members'),
       sortable: true,
       toggleable: true,
-      defaultToggle: false,
+      defaultToggle: true,
       textAlign: 'center',
       render: (record) => formatNumber(record.num_members),
     },
@@ -245,6 +216,27 @@ export function getColumns({ showDistance }) {
       textAlign: 'right',
       render: (record) => formatDate(record.date),
     },
+    // Always last
+    {
+      accessor: 'played',
+      title: headerTitle('Played', "Tick the courses you've played"),
+      sortable: true,
+      toggleable: false,
+      hidden: !showPlayed,
+      textAlign: 'center',
+      titleClassName: classes.groupRuleStart,
+      cellsClassName: classes.groupRuleStart,
+      render: (record) => (
+        <Checkbox
+          size="xs"
+          className={classes.playedCheckbox}
+          aria-label={`Played ${record.name}`}
+          checked={record.played}
+          disabled={record.playedDisabled}
+          onChange={() => onTogglePlayed(record.id, record.name)}
+        />
+      ),
+    },
   ];
 }
 
@@ -258,8 +250,9 @@ const CHROME_ABOVE_TABLE = 260;
 const MOBILE_BREAKPOINT = 834;
 
 // `columns` is `effectiveColumns` from useDataTableColumns (see index.js);
-// `rankings` maps course_id -> { rank_top100, rank_nzgolfrankings, rank_agd }.
-export default function CourseTable({ courses, rankings, columns, search, region, holes, userLocation }) {
+// `rankings` maps course_id -> { rank_top100, rank_nzgolfrankings, rank_agd };
+// `playedByCourse` and `savingPlayed` come from usePlayedCourses.
+export default function CourseTable({ courses, rankings, playedByCourse, savingPlayed, columns, search, region, holes, userLocation }) {
 
   // Check if we have a valid location to show distance
   const showDistance = !!(userLocation && userLocation.lat && userLocation.lng);
@@ -344,6 +337,8 @@ export default function CourseTable({ courses, rankings, columns, search, region
       affiliated_gf: stats.affiliated_gf,
       date: stats.date,
       distance_km: course.distance_km,
+      played: !!playedByCourse?.[course.id],
+      playedDisabled: !playedByCourse || savingPlayed.includes(course.id),
       ...Object.fromEntries(RANKING_SOURCES.map(({ accessor }) => [accessor, ranks[accessor] ?? null])),
     };
   });
@@ -380,6 +375,12 @@ export default function CourseTable({ courses, rankings, columns, search, region
       if (bValue == null) return -1;
     }
 
+    // First click on Played brings the ticked courses to the top
+    if (columnAccessor === 'played') {
+      aValue = aValue ? 0 : 1;
+      bValue = bValue ? 0 : 1;
+    }
+
     // Handle null/undefined values by treating them as empty strings
     if (aValue == null) aValue = '';
     if (bValue == null) bValue = '';
@@ -413,25 +414,12 @@ export default function CourseTable({ courses, rankings, columns, search, region
       <DataTable
         height={tableHeight}
         minHeight={sortedRecords.length ? undefined : 180}
-        highlightOnHover
-        striped
-        withTableBorder
-        borderRadius="md"
-        backgroundColor="var(--ct-surface)"
-        borderColor="var(--ct-border)"
-        rowBorderColor="var(--ct-row-divider)"
-        stripedColor="var(--ct-zebra)"
-        highlightOnHoverColor="var(--ct-row-hover)"
-        stickyHeader
-        pinFirstColumn
+        {...tableStyleProps}
         records={sortedRecords}
         columns={tableColumns}
         sortStatus={sortStatus}
         onSortStatusChange={setSortStatus}
         noRecordsText="No golf courses found"
-        horizontalSpacing={0}
-        verticalSpacing={0}
-        classNames={{ header: classes.header, table: classes.table, footer: classes.footerSpacer }}
       />
       <Group justify="space-between" mt={10} px={16} gap="4px 24px" className={classes.footer}>
         <Text size="xs" c="dimmed">

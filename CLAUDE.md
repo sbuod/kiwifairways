@@ -41,6 +41,8 @@ Pushing to `main` publishes the live site (kiwifairways.co.nz) via `.github/work
 
 ## Tech Stack
 
+This Next.js version differs from older ones: read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
+
 - **Framework**: Next.js 16.5.3 (Pages Router, static export)
 - **React**: 19.0.0
 - **UI Libraries**:
@@ -68,9 +70,10 @@ Main Supabase tables:
 
 Authentication is managed via Supabase Auth with a React Context wrapper (`src/components/auth/AuthProvider.jsx`):
 - **Secure OAuth Flow**: Users authenticate via Google OAuth, tokens are verified server-side by Supabase
-- **Session Management**: Supabase manages sessions with secure httpOnly cookies (no localStorage)
+- **Session Management**: Supabase keeps the session in the browser's localStorage
+- **By invitation only**: only accounts with a row in `user_profiles` count as signed in (just the owner for now). Anyone else is signed out and sent to `/login` with a friendly message. This is only the polite front door: private data must be protected by row level security in the database
 - **User Object Structure**: Supabase provides user object with `id`, `email`, `user_metadata` (includes `full_name`, `avatar_url`)
-- **AuthContext provides**: `user`, `login()` (async), `logout()` (async), `loading`, `isAuthenticated`
+- **AuthContext provides**: `user`, `login()` (async), `logout()` (async), `loading`, `isAuthenticated`, `notice` (message for the login page)
 
 Access the auth context in any component with `useAuth()` hook. The login page (`src/pages/login.js`) initiates the OAuth flow by calling `login()`, which redirects to Google then back to the app.
 
@@ -103,7 +106,7 @@ Note: Google OAuth credentials (Client ID and Secret) are configured in the Supa
 ### Styling
 
 - Global styles in `src/styles/styles.css`
-- CourseTable module styles in `src/styles/coursetable.module.css`
+- Table styles in `src/styles/coursetable.module.css`, with the shared look in `src/components/tableStyle.jsx`. The Played Courses list isn't a data table: it has its own `src/styles/ranking.module.css`, but uses the same `--ct-*` colours and should look the same
 - Mantine provides component styling
 - Uses CSS custom properties for theming (e.g., `--table-header-hover`)
 
@@ -125,28 +128,12 @@ When a user selects a location via LocationSearch:
 
 The three ranking columns and their picker group are switched off with `SHOW_RANKINGS = false` in `src/components/CourseTable.jsx` (bump `COLUMNS_STORAGE_KEY` in `src/pages/index.js` when changing it). Hiding columns does not make the data private: that depends on the read policy on `course_rankings`. The "Rankings courtesy of" credit line under the table was deleted; add credits back if rankings are shown publicly again. Top 100's terms ban showing its rankings without written permission. Possible future: show rankings only to the user when logged in.
 
-### Disabled Features (Not Yet Launched)
+### Signed-in Features (By Invitation, In Progress)
 
-Auth, login, scoring, and courses-played features are built but disabled for the current deployment. To re-enable:
+The menu in `Header.jsx` only shows when signed in. `/login` is live but not linked from the site.
 
-**1. `src/components/Header.jsx`** — restore the following:
-- Imports: `useAuth` from `./auth/AuthProvider`, `UserGreeting` from `./auth/UserGreeting`, `HamburgerMenu` from `./auth/HamburgerMenu`, `useRouter` from `next/router`
-- Inside the component: `const { isAuthenticated } = useAuth()`, `const router = useRouter()`, and the `handleLogoClick` function (navigates to `/` if authenticated, `/login` if not)
-- On the `<img>`: `onClick={handleLogoClick}` and `style={{ cursor: 'pointer' }}`
-- Replace the two placeholder `<div />`s with `<UserGreeting />` (left slot) and `<HamburgerMenu />` (right slot)
-
-**2. Pages that are built but unlinked:** `src/pages/login.js`, `src/pages/activity.js`, `src/pages/my-courses.js`
-
-Round tracking (part of the scoring feature) is described in [docs/round-tracking.md](docs/round-tracking.md).
-
-**3. Auth components** (no changes needed, already complete): `src/components/auth/AuthProvider.jsx`, `src/components/auth/UserGreeting.jsx`, `src/components/auth/HamburgerMenu.jsx`
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+- **Played tick boxes**: a "Played" column, always last in the main table, only when signed in (`src/lib/usePlayedCourses.js`). Ticking adds a row to `user_played_courses` with no favourite hole or notes; unticking deletes the row, asking first if it has either or is ranked
+- **Played Courses** (`src/pages/my-courses.js`, `useMyCourses.js`, `CourseRanking.jsx`): drag played courses into order (dnd-kit) or type a position; saves automatically. The pencil edits favourite hole and notes. Courses are added and removed with the tick boxes on the homepage
+- **Activity** (`src/pages/activity.js`): round tracking forms only; rounds don't save yet. Described in [docs/round-tracking.md](docs/round-tracking.md). Known bug: in Full Analysis, good shots and penalties get stuck on "Processing..." because `handleAddShot` in `AddRoundForm.jsx` is never called
+- **Player rankings**: personal ranking is built; the shareable page and national ranking aren't. See [docs/ranking.md](docs/ranking.md)
+- "View My Rounds" and "My Stats" were taken out of the menu until they exist

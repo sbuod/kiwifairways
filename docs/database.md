@@ -178,3 +178,21 @@ Names that were matched to a differently named course:
 | Poverty Bay | `awapuni_links` |
 | Wairakei | `wairakei_international` (18 holes, not `wairakei_resort`) |
 | Royal Wellington | `royal_wellington_heretaunga` (18 holes, not the 9-hole `royal_wellington_terrace`) |
+
+## Who can sign in (`user_profiles`)
+
+An account may use the signed-in features only if it has a row in `user_profiles` (checked in `AuthProvider.jsx`). Everyone else is signed out with a friendly message.
+
+- Columns: `id` (the account's id in `auth.users`), `username`, `display_name`, `is_public`, `created_at`, `updated_at`.
+- **Only the owner adds rows, by hand.** `supabase/migrations/20261230000000_profiles_by_invitation.sql` removes the trigger that gave every new sign-up a profile, and the rule that let people add their own. Don't bring either back while sign-in is by invitation.
+- People can still view and update their own row. Anyone can view a row with `is_public = true`.
+- To let someone in, they sign in once (and are refused), then in the SQL Editor: `insert into user_profiles (id, display_name) select id, raw_user_meta_data->>'full_name' from auth.users where email = '<their email>';` If new sign-ups are turned off in Supabase, turn them on for that first sign-in. To remove someone, delete their row.
+- For data only these people should see, use `exists (select 1 from user_profiles where id = (select auth.uid()))` in the policy.
+
+## Played courses (`user_played_courses`)
+
+One row per person per course they've played: `user_id`, `course_id`, `favorite_hole`, `hole_description`, `rank_position`, `created_at`. Added and removed with the tick boxes in the main table; the Played Courses page ranks them and edits the favourite hole and notes; people can only see and change their own (plus anyone can view those of a public profile).
+
+`favorite_hole` and `hole_description` must allow blanks, because the tick boxes save neither (`supabase/migrations/20261230000001_played_courses_optional_notes.sql`). Notes can be any length (`20261230000003_played_courses_any_length_notes.sql`); `favorite_hole` must be 1 to 18.
+
+`rank_position` is the person's own ranking: 1 is their favourite, blank means played but not ranked. The page saves the whole order at once by calling `save_course_ranking(ranked_course_ids)` (`supabase/migrations/20261230000002_course_ranking_position.sql`), which only touches the caller's own rows. Unticking a ranked course can leave a gap (1, 2, 4) until the next save, so use the order, not the numbers themselves.
