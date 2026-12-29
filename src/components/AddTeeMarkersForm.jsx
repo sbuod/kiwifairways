@@ -102,7 +102,6 @@ export default function AddTeeMarkersForm({ courseId, courseName, userId, onSucc
   const renderParGrid = () => {
     if (!numHoles) return null;
 
-    const holes = numHoles === '9' ? 9 : 18;
     const rows = numHoles === '9' ? 1 : 2;
 
     return (

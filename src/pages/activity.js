@@ -67,10 +67,7 @@ export default function ActivityPage() {
 
   // Fetch tees when course is selected
   useEffect(() => {
-    if (!selectedCourse) {
-      setAvailableTees([]);
-      return;
-    }
+    if (!selectedCourse) return;
 
     async function fetchTees() {
       setLoadingTees(true);
@@ -94,6 +91,12 @@ export default function ActivityPage() {
 
     fetchTees();
   }, [selectedCourse]);
+
+  // Handle course selection; with no course there are no tees to offer
+  const handleCourseChange = (value) => {
+    setSelectedCourse(value);
+    if (!value) setAvailableTees([]);
+  };
 
   // Handle tee selection
   const handleTeeChange = (value) => {
@@ -182,7 +185,7 @@ export default function ActivityPage() {
                           label: `${course.name} - ${course.region}`
                         }))}
                         value={selectedCourse}
-                        onChange={setSelectedCourse}
+                        onChange={handleCourseChange}
                         size="md"
                       />
                     </div>
@@ -307,7 +310,7 @@ export default function ActivityPage() {
           <Paper shadow="sm" padding="xl" radius="md" withBorder>
             <Title order={3} style={{ marginBottom: '1rem' }}>My Rounds</Title>
             <Text color="dimmed">
-              No rounds yet. Click "Add a Round" to get started!
+              No rounds yet. Click &quot;Add a Round&quot; to get started!
             </Text>
           </Paper>
         </div>

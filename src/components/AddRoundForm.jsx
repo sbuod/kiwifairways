@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Button, Paper, Text, Group, Stack, Badge, Timeline, Alert, NumberInput } from '@mantine/core';
+import { Button, Paper, Text, Group, Stack, Badge, Timeline, Alert } from '@mantine/core';
 import { supabase } from '../lib/supabase';
 
 // Quick Stats Mode Component
@@ -340,7 +340,6 @@ export default function AddRoundForm({
   const [quickStats, setQuickStats] = useState([]); // Quick stats per hole (Quick Stats mode)
   const [currentShotType, setCurrentShotType] = useState('tee-shot');
   const [currentResult, setCurrentResult] = useState(null);
-  const [currentFlaw, setCurrentFlaw] = useState(null); // Replaces sentiment
   const [holeData, setHoleData] = useState([]); // Par for each hole
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -642,7 +641,6 @@ export default function AddRoundForm({
 
     // Reset form
     setCurrentResult(null);
-    setCurrentFlaw(null);
     setError('');
   };
 
@@ -691,10 +689,10 @@ export default function AddRoundForm({
       totalPar += holePar;
     }
 
-    return { totalShots, totalPar, score: totalShots - totalPar };
+    return { totalShots, score: totalShots - totalPar };
   };
 
-  const { totalShots, totalPar, score } = calculateScore();
+  const { totalShots, score } = calculateScore();
   const currentHolePar = getCurrentHolePar();
   const currentHoleShots = getCurrentHoleShots();
 
@@ -978,7 +976,6 @@ export default function AddRoundForm({
 
                           // Reset form
                           setCurrentResult(null);
-                          setCurrentFlaw(null);
                         }}
                         styles={{
                           root: {
@@ -1028,7 +1025,6 @@ export default function AddRoundForm({
                         setCurrentShot(shot.shotNumber);
                         setCurrentShotType(shot.shotNumber === 1 ? 'tee-shot' : null);
                         setCurrentResult(null);
-                        setCurrentFlaw(null);
                       }}
                     >
                       Edit

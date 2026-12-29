@@ -32,7 +32,7 @@ npm run build        # Build for production
 npm start            # Start production server
 
 # Code Quality
-npm run lint         # Run ESLint (currently broken: the eslint.config.mjs FlatCompat setup crashes)
+npm run lint         # Run ESLint (settings in eslint.config.mjs)
 ```
 
 ## Deploying

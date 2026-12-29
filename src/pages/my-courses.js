@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { Container, Title, Text, Button, Group, Stack, Select, NumberInput, Textarea, Paper, Alert, Switch } from '@mantine/core';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -315,9 +316,11 @@ export default function MyCoursesPage() {
             {/* Header Section */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '-90px', marginBottom: '50px' }}>
 
-              <img
+              <Image
                 src="/images/logo_with_medal.png"
                 alt="Kiwi Fairways Logo with Medal"
+                width={80}
+                height={137}
                 style={{ maxWidth: '80px', height: 'auto', position: 'relative', zIndex: 10, marginBottom: '-14px' }}
               />
               <Paper

@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import Image from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { Container, Text, Stack, Paper, Button } from '@mantine/core';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -43,9 +44,11 @@ export default function LoginPage() {
       <div className="container">
         {/* Your original logo */}
         <div className="logo-container">
-          <img
+          <Image
             src="/images/logo.png"
             alt="Kiwi Fairways Logo"
+            width={250}
+            height={250}
             className="site-logo"
             onClick={() => router.push('/')}
             style={{ cursor: 'pointer' }}
@@ -63,8 +66,8 @@ export default function LoginPage() {
 
               {/* Description text */}
               <Text size="md" align="center" color="dimmed" style={{ lineHeight: 1.6 }}>
-                I use this website to keep track of my playing stats and the courses I've played -
-                you can too if you like. It doesn't cost anything but you'll need to login with a Google account.
+                I use this website to keep track of my playing stats and the courses I&apos;ve played -
+                you can too if you like. It doesn&apos;t cost anything but you&apos;ll need to login with a Google account.
               </Text>
 
               {/* Google Sign In Button */}

@@ -145,7 +145,7 @@ export default function Home() {
     }
     
     fetchCourses();
-  }, [userLocation?.lat, userLocation?.lng]);
+  }, [userLocation]);
 
   return (
     <>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { DataTable } from 'mantine-datatable';
-import { Text, ActionIcon, Group } from '@mantine/core';
+import { Text, ActionIcon } from '@mantine/core';
 
 export const PlayedCoursesTable = ({ playedCourses, onEdit, onDelete }) => {
   // Track which column we're sorting by and in which direction
