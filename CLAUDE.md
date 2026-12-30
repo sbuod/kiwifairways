@@ -63,6 +63,7 @@ Main Supabase tables:
 - `course_layouts`: Course physical details (holes, par, rating, slope, length)
 - `course_stats`: Dated history, one row per club per date (num_members, men, women, junior_men, junior_women, full_membership, unaffiliated_gf, affiliated_gf, notes, date). `num_members` is the stored total of the four member columns
 - `course_rankings`: Third-party rankings (filled, but private and hidden from the site; see docs/database.md)
+- `course_tees`, `course_holes`: Every regular tee and its holes, with history, from golf.co.nz (see [docs/tees.md](docs/tees.md)). Only rows with `status = 'active'` are current
 
 **Important**: The Supabase RPC function `courses_with_distance` calculates distances from a user's location to all courses. It is called from `src/pages/index.js` when `userLocation` is set. It lives in the Supabase dashboard, not in this repo; don't change it unless the user asks.
 
@@ -128,6 +129,6 @@ The menu in `Header.jsx` shows to everyone: Home and Sign In when signed out, an
 
 - **Played tick boxes**: a "Played" column, always last in the main table, only when signed in (`src/lib/usePlayedCourses.js`). Ticking adds a row to `user_played_courses` with no favourite hole or notes; unticking deletes the row, asking first if it has either or is ranked
 - **Played Courses** (`src/pages/my-courses.js`, `useMyCourses.js`, `CourseRanking.jsx`): drag played courses into order (dnd-kit) or type a position; saves automatically. The pencil edits favourite hole and notes. Courses are added and removed with the tick boxes on the homepage
-- **Activity** (`src/pages/activity.js`): round tracking forms only; rounds don't save yet. Described in [docs/round-tracking.md](docs/round-tracking.md). Known bug: in Full Analysis, good shots and penalties get stuck on "Processing..." because `handleAddShot` in `AddRoundForm.jsx` is never called
+- **Activity** (`src/pages/activity.js`): round tracking forms only; rounds don't save yet. Described in [docs/round-tracking.md](docs/round-tracking.md). Styles are in `src/styles/activity.module.css`. Tees and hole pars come from `course_tees` and `course_holes`, loaded from golf.co.nz (see [docs/tees.md](docs/tees.md)).
 - **Player rankings**: personal ranking is built; the shareable page and national ranking aren't. See [docs/ranking.md](docs/ranking.md)
 - "View My Rounds" and "My Stats" were taken out of the menu until they exist

@@ -78,7 +78,7 @@ Pages for signed-in people (`/my-courses`, `/activity`) send everyone else to `/
 
 The plan is to put Google's own sign-in button on `/login` and pass the result to Supabase with `signInWithIdToken`. Google should then show kiwifairways.co.nz. It's free, and accounts and the invitation rule stay the same.
 
-1. In the Google client, add these under Authorised JavaScript origins: `https://kiwifairways.co.nz`, `http://localhost`, `http://localhost:3000`. Leave the redirect URI alone.
+1. **Done 2026-12-30.** In the Google client, add these under Authorised JavaScript origins: `https://kiwifairways.co.nz`, `http://localhost`, `http://localhost:3000`. Leave the redirect URI alone.
 2. Change `/login` and `AuthProvider.jsx`.
 3. Test a real sign-in locally before publishing.
 

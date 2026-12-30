@@ -1,6 +1,7 @@
 console.log('⛳ On the tee - kiwifairways.co.nz');
 
 import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
 import 'mantine-datatable/styles.css';
 import '../styles/styles.css';
 import { MantineProvider, createTheme } from '@mantine/core';

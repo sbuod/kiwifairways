@@ -1,13 +1,20 @@
 import Head from 'next/head';
 import { useState, useEffect } from 'react';
-import { Title, Text, Button, Paper, Select, Alert } from '@mantine/core';
+import { Button, Select, Stack } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useAuth } from '../components/auth/AuthProvider';
 import { useRouter } from 'next/router';
 import { Header } from '../components/Header';
 import { supabase } from '../lib/supabase';
-import AddTeeMarkersForm from '../components/AddTeeMarkersForm';
 import AddRoundForm from '../components/AddRoundForm';
+import classes from '../styles/activity.module.css';
+import toolbar from '../styles/toolbar.module.css';
+
+// Same look as the fields in the Filters popout
+const fieldProps = {
+  radius: 'xl',
+  classNames: { label: toolbar.fieldLabel, input: toolbar.input },
+};
 
 export default function ActivityPage() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -21,8 +28,6 @@ export default function ActivityPage() {
   const [roundDate, setRoundDate] = useState(new Date());
   const [availableTees, setAvailableTees] = useState([]);
   const [selectedTee, setSelectedTee] = useState(null);
-  const [showAddTeeForm, setShowAddTeeForm] = useState(false);
-  const [teeAddedSuccess, setTeeAddedSuccess] = useState(false);
   const [loadingTees, setLoadingTees] = useState(false);
   const [startedRound, setStartedRound] = useState(false);
 
@@ -74,10 +79,11 @@ export default function ActivityPage() {
       try {
         const { data: tees, error } = await supabase
           .from('course_tees')
-          .select('id, tee_name, gender, num_holes, status')
+          .select('id, tee_name, gender, num_holes')
           .eq('course_id', selectedCourse)
+          .eq('status', 'active')
           .order('gender', { ascending: true })
-          .order('tee_name', { ascending: true });
+          .order('course_rating', { ascending: false });
 
         if (error) throw error;
         setAvailableTees(tees || []);
@@ -95,27 +101,8 @@ export default function ActivityPage() {
   // Handle course selection; with no course there are no tees to offer
   const handleCourseChange = (value) => {
     setSelectedCourse(value);
+    setSelectedTee(null);
     if (!value) setAvailableTees([]);
-  };
-
-  // Handle tee selection
-  const handleTeeChange = (value) => {
-    if (value === 'add-new') {
-      setShowAddTeeForm(true);
-      setSelectedTee(null);
-    } else {
-      setSelectedTee(value);
-      setShowAddTeeForm(false);
-    }
-  };
-
-  // Handle successful tee addition
-  const handleTeeAdded = (teeData) => {
-    setTeeAddedSuccess(true);
-    setShowAddTeeForm(false);
-    setSelectedTee(teeData.id.toString());
-    // Refresh the tee list
-    setAvailableTees([...availableTees, teeData]);
   };
 
   // Get selected course details
@@ -152,168 +139,107 @@ export default function ActivityPage() {
 
       <div className="container">
         <Header />
-        <div className="content-section">
-          {/* Add Round Button */}
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem' }}>
-            <Button
-              radius="xl"
-              variant="light"
-              color='var(--header-green)'
-              onClick={() => setShowAddRound(!showAddRound)}
-            >
-              {showAddRound ? 'Cancel' : 'Add a Round'}
-            </Button>
-          </div>
+        <main className={classes.page}>
+          {/* Choose the course, date and tee */}
+          {showAddRound && !startedRound && (
+            <div className={classes.card}>
+              <div className={classes.cardHeader}>
+                <h1 className={classes.cardTitle}>Add a round</h1>
+              </div>
+              <Stack gap="sm" className={classes.cardBody}>
+                <Select
+                  label="Course"
+                  placeholder="Search for a course"
+                  searchable
+                  nothingFoundMessage="No courses found"
+                  data={courses.map(course => ({
+                    value: course.id.toString(),
+                    label: `${course.name} - ${course.region}`
+                  }))}
+                  value={selectedCourse}
+                  onChange={handleCourseChange}
+                  {...fieldProps}
+                />
 
-          {/* Add Round Form */}
-          {showAddRound && (
-            <div style={{ marginBottom: '2rem' }}>
-              <Paper shadow="sm" padding="xl" radius="md" withBorder>
-                {!startedRound && (
-                  <>
-                    <Title order={3} style={{ marginBottom: '1.5rem' }}>Add a Round</Title>
-
-                    {/* Course Selection */}
-                    <div style={{ marginBottom: '1.5rem' }}>
-                      <Select
-                        label="Select Course"
-                        placeholder="Search for a course..."
-                        searchable
-                        nothingFoundMessage="No courses found"
-                        data={courses.map(course => ({
-                          value: course.id.toString(),
-                          label: `${course.name} - ${course.region}`
-                        }))}
-                        value={selectedCourse}
-                        onChange={handleCourseChange}
-                        size="md"
-                      />
-                    </div>
-
-                    {/* Date Selection */}
-                    {selectedCourse && (
-                      <div style={{ marginBottom: '1.5rem' }}>
-                        <DateInput
-                          label="Round Date"
-                          placeholder="Select date"
-                          value={roundDate}
-                          onChange={setRoundDate}
-                          size="md"
-                          maxDate={new Date()}
-                        />
-                      </div>
-                    )}
-
-                    {/* Success Message */}
-                    {teeAddedSuccess && (
-                      <Alert
-                        color="green"
-                        title="Thank you!"
-                        style={{ marginBottom: '1.5rem' }}
-                        onClose={() => setTeeAddedSuccess(false)}
-                        withCloseButton
-                      >
-                        <Text size="sm">
-                          Your tee markers have been added and will be reviewed by site admins for accuracy before being made official.
-                        </Text>
-                        <Text size="sm" style={{ marginTop: '0.5rem' }}>
-                          You can go ahead and add a round using these tee markers in the meantime!
-                        </Text>
-                      </Alert>
-                    )}
-
-                    {/* Tee Selection */}
-                    {selectedCourse && roundDate && !showAddTeeForm && (
-                      <div style={{ marginBottom: '1.5rem' }}>
-                        <Select
-                          label="Select Tee"
-                          placeholder="Choose tee markers..."
-                          data={[
-                            ...availableTees.map(tee => ({
-                              value: tee.id.toString(),
-                              label: `${tee.tee_name} - ${tee.gender} - ${tee.num_holes} holes${tee.status === 'pending' ? ' (Pending approval)' : ''}`
-                            })),
-                            { value: 'add-new', label: '+ Add Tee Markers for this Course' }
-                          ]}
-                          value={selectedTee}
-                          onChange={handleTeeChange}
-                          size="md"
-                          disabled={loadingTees}
-                        />
-                        {availableTees.length === 0 && !loadingTees && (
-                          <Text size="sm" color="dimmed" style={{ marginTop: '0.5rem' }}>
-                            No tee markers available yet. Add them to continue.
-                          </Text>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Add Tee Markers Form */}
-                    {showAddTeeForm && selectedCourse && (
-                      <div style={{ marginTop: '1.5rem', padding: '1.5rem', backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
-                        <AddTeeMarkersForm
-                          courseId={selectedCourse}
-                          courseName={getSelectedCourse()?.name || ''}
-                          userId={user.id}
-                          onSuccess={handleTeeAdded}
-                          onCancel={() => setShowAddTeeForm(false)}
-                        />
-                      </div>
-                    )}
-
-                    {/* Start Round Button */}
-                    {selectedTee && !showAddTeeForm && (
-                      <div style={{ marginTop: '1.5rem' }}>
-                        <Button
-                          onClick={() => setStartedRound(true)}
-                          size="lg"
-                          fullWidth
-                          color="green"
-                        >
-                          Start Round
-                        </Button>
-                      </div>
-                    )}
-                  </>
+                {selectedCourse && (
+                  <DateInput
+                    label="Date"
+                    placeholder="Select date"
+                    value={roundDate}
+                    onChange={setRoundDate}
+                    maxDate={new Date()}
+                    valueFormat="D MMMM YYYY"
+                    popoverProps={{ radius: 'md', classNames: { dropdown: classes.calendar } }}
+                    {...fieldProps}
+                  />
                 )}
 
-                {/* Add Round Form - Shot by Shot Entry */}
-                {startedRound && selectedTee && !showAddTeeForm && (
-                  <div style={{ marginTop: '1.5rem' }}>
-                    <AddRoundForm
-                      courseId={selectedCourse}
-                      courseName={getSelectedCourse()?.name || ''}
-                      teeId={selectedTee}
-                      teeInfo={availableTees.find(t => t.id.toString() === selectedTee)}
-                      roundDate={roundDate}
-                      userId={user.id}
-                      onSuccess={() => {
-                        setStartedRound(false);
-                        setShowAddRound(false);
-                        setSelectedCourse(null);
-                        setSelectedTee(null);
-                        // TODO: Refresh rounds list
-                      }}
-                      onCancel={() => {
-                        if (confirm('Are you sure you want to cancel this round? All progress will be lost.')) {
-                          setStartedRound(false);
-                        }
-                      }}
-                    />
-                  </div>
+                {selectedCourse && roundDate && (
+                  <Select
+                    label="Tee"
+                    placeholder={loadingTees ? 'Loading tees...' : 'Choose your tee'}
+                    data={availableTees.map(tee => ({
+                      value: tee.id.toString(),
+                      label: `${tee.tee_name} - ${tee.gender} - ${tee.num_holes} holes`
+                    }))}
+                    value={selectedTee}
+                    onChange={setSelectedTee}
+                    disabled={loadingTees || availableTees.length === 0}
+                    description={availableTees.length === 0 && !loadingTees ? 'No tees available for this course yet.' : undefined}
+                    {...fieldProps}
+                  />
                 )}
-              </Paper>
+              </Stack>
+              <div className={classes.cardFooter}>
+                <Button variant="subtle" color="gray" size="compact-sm" className={toolbar.quietAction} onClick={() => setShowAddRound(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" radius="xl" disabled={!selectedTee || !roundDate} onClick={() => setStartedRound(true)}>
+                  Start Round
+                </Button>
+              </div>
             </div>
           )}
 
+          {/* Enter the round, hole by hole */}
+          {showAddRound && startedRound && selectedTee && (
+            <AddRoundForm
+              courseId={selectedCourse}
+              courseName={getSelectedCourse()?.name || ''}
+              teeId={selectedTee}
+              teeInfo={availableTees.find(t => t.id.toString() === selectedTee)}
+              roundDate={roundDate}
+              userId={user.id}
+              onSuccess={() => {
+                setStartedRound(false);
+                setShowAddRound(false);
+                setSelectedCourse(null);
+                setSelectedTee(null);
+                // TODO: Refresh rounds list
+              }}
+              onCancel={() => {
+                if (confirm('Are you sure you want to cancel this round? All progress will be lost.')) {
+                  setStartedRound(false);
+                }
+              }}
+            />
+          )}
+
           {/* Rounds List - Placeholder */}
-          <Paper shadow="sm" padding="xl" radius="md" withBorder>
-            <Title order={3} style={{ marginBottom: '1rem' }}>My Rounds</Title>
-            <Text color="dimmed">
-              No rounds yet. Click &quot;Add a Round&quot; to get started!
-            </Text>
-          </Paper>
-        </div>
+          {!showAddRound && (
+            <div className={classes.card}>
+              <div className={classes.cardHeader}>
+                <h1 className={classes.cardTitle}>My rounds</h1>
+              </div>
+              <div className={classes.empty}>
+                <p className={classes.muted}>You haven&apos;t added any rounds yet.</p>
+                <Button radius="xl" onClick={() => setShowAddRound(true)}>
+                  Add a Round
+                </Button>
+              </div>
+            </div>
+          )}
+        </main>
       </div>
     </>
   );

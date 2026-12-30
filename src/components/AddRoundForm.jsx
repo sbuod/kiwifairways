@@ -1,6 +1,65 @@
 import { useState, useEffect } from 'react';
-import { Button, Paper, Text, Group, Stack, Badge, Timeline, Alert } from '@mantine/core';
+import { Alert, Button } from '@mantine/core';
 import { supabase } from '../lib/supabase';
+import classes from '../styles/activity.module.css';
+import toolbar from '../styles/toolbar.module.css';
+
+const YES_NO = [
+  { value: true, label: 'Yes' },
+  { value: false, label: 'No' }
+];
+const numbers = (max) => Array.from({ length: max + 1 }, (_, n) => ({ value: n, label: n }));
+
+// A question with a grid of same-sized buttons
+function Choices({ question, options, columns, onSelect }) {
+  return (
+    <>
+      <p className={classes.question}>{question}</p>
+      <div className={classes.choices} style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
+        {options.map(option => (
+          <Button
+            key={String(option.value)}
+            variant="default"
+            radius="md"
+            className={classes.choice}
+            onClick={() => onSelect(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function RoundHeader({ hole, par, courseName, teeName, children }) {
+  return (
+    <div className={classes.cardHeader}>
+      <div>
+        <h2 className={classes.cardTitle}>
+          Hole {hole} {par && `(Par ${par})`}
+        </h2>
+        <div className={classes.cardSub}>{courseName}, {teeName}</div>
+      </div>
+      {children && <div className={classes.cardStats}>{children}</div>}
+    </div>
+  );
+}
+
+function RoundActions({ onCancel, onSave, saving, saveLabel }) {
+  return (
+    <div className={classes.cardFooter}>
+      <Button variant="subtle" color="gray" size="compact-sm" className={toolbar.quietAction} onClick={onCancel} disabled={saving}>
+        Cancel Round
+      </Button>
+      {onSave && (
+        <Button size="sm" radius="xl" onClick={onSave} loading={saving}>
+          {saveLabel}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 // Quick Stats Mode Component
 function QuickStatsMode({
@@ -20,37 +79,32 @@ function QuickStatsMode({
 }) {
   const [hitFairway, setHitFairway] = useState(null);
   const [hitGreen, setHitGreen] = useState(null);
-  const [penalties, setPenalties] = useState(null);
   const [putts, setPutts] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const currentHolePar = holeData.find(h => h.hole_number === currentHole)?.par;
   const isPar3 = currentHolePar === 3;
 
-  const handleNextHole = () => {
+  const roundComplete = quickStats.length >= teeInfo.num_holes;
+
+  // Penalties is the last question, so it arrives here with the tap
+  const handleNextHole = (penalties) => {
     // Save hole data
     const holeStats = {
       hole: currentHole,
       hitFairway: isPar3 ? null : hitFairway,
       hitGreen,
-      penalties: penalties || 0,
+      penalties,
       putts: putts
     };
 
     setQuickStats([...quickStats, holeStats]);
 
-    // Move to next hole or complete
-    if (currentHole < teeInfo.num_holes) {
-      setCurrentHole(currentHole + 1);
-      // Reset form
-      setHitFairway(null);
-      setHitGreen(null);
-      setPenalties(null);
-      setPutts(null);
-    } else {
-      // Round complete
-      alert('Round complete! Time to save.');
-    }
+    // Move to the next hole and clear the answers
+    if (currentHole < teeInfo.num_holes) setCurrentHole(currentHole + 1);
+    setHitFairway(null);
+    setHitGreen(null);
+    setPutts(null);
   };
 
   const handleSaveRound = async () => {
@@ -82,242 +136,80 @@ function QuickStatsMode({
   const totalPutts = quickStats.reduce((sum, h) => sum + h.putts, 0);
 
   return (
-    <Stack spacing="lg">
-      {/* Round Header */}
-      <Paper p="md" withBorder>
-        <Group position="apart">
-          <div>
-            <Text size="lg" weight={600}>
-              Hole {currentHole} {currentHolePar && `(Par ${currentHolePar})`}
-            </Text>
-            <Text size="sm" color="dimmed">
-              {courseName} - {teeInfo.tee_name}
-            </Text>
-          </div>
+    <>
+      <div className={classes.card}>
+        <RoundHeader hole={currentHole} par={currentHolePar} courseName={courseName} teeName={teeInfo.tee_name}>
           {currentHole > 1 && (
-            <div style={{ textAlign: 'right' }}>
-              <Text size="xs" color="dimmed">
-                {fairwaysHit}/{fairwayOpportunities} FIR • {greensHit}/{currentHole - 1} GIR
-              </Text>
-              <Text size="xs" color="dimmed">
-                {totalPutts} Putts • {totalPenalties} Penalties
-              </Text>
-            </div>
+            <>
+              <div>{fairwaysHit}/{fairwayOpportunities} FIR, {greensHit}/{quickStats.length} GIR</div>
+              <div>{totalPutts} putts, {totalPenalties} penalties</div>
+            </>
           )}
-        </Group>
-      </Paper>
+        </RoundHeader>
 
-      {/* Quick Entry Form - Morphing single area */}
-      <Paper p="lg" withBorder>
-        <Stack spacing="lg">
-          <div style={{ width: '100%', maxWidth: '600px' }}>
-            {/* Step 1: Fairway (skip on Par 3s) */}
-            {!isPar3 && hitFairway === null && (
-              <>
-                <Text size="sm" weight={500} mb="xs" color="dimmed">Hit Fairway?</Text>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
-                  gap: '8px',
-                  width: '100%'
-                }}>
-                  <Button
-                    variant="outline"
-                    color="gray"
-                    size="md"
-                    onClick={() => setHitFairway(true)}
-                    styles={{
-                      root: {
-                        height: '50px',
-                        fontSize: '14px',
-                        width: '100%'
-                      }
-                    }}
-                  >
-                    Yes
-                  </Button>
-                  <Button
-                    variant="outline"
-                    color="gray"
-                    size="md"
-                    onClick={() => setHitFairway(false)}
-                    styles={{
-                      root: {
-                        height: '50px',
-                        fontSize: '14px',
-                        width: '100%'
-                      }
-                    }}
-                  >
-                    No
-                  </Button>
-                </div>
-              </>
-            )}
+        {/* One question at a time, always in the same place */}
+        <div className={classes.cardBody}>
+          {roundComplete && <p className={classes.muted}>Round complete. Save it below.</p>}
 
-            {/* Step 2: Green in Regulation */}
-            {(isPar3 || hitFairway !== null) && hitGreen === null && (
-              <>
-                <Text size="sm" weight={500} mb="xs" color="dimmed">Hit Green in Regulation?</Text>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, 1fr)',
-                  gap: '8px',
-                  width: '100%'
-                }}>
-                  <Button
-                    variant="outline"
-                    color="gray"
-                    size="md"
-                    onClick={() => setHitGreen(true)}
-                    styles={{
-                      root: {
-                        height: '50px',
-                        fontSize: '14px',
-                        width: '100%'
-                      }
-                    }}
-                  >
-                    Yes
-                  </Button>
-                  <Button
-                    variant="outline"
-                    color="gray"
-                    size="md"
-                    onClick={() => setHitGreen(false)}
-                    styles={{
-                      root: {
-                        height: '50px',
-                        fontSize: '14px',
-                        width: '100%'
-                      }
-                    }}
-                  >
-                    No
-                  </Button>
-                </div>
-              </>
-            )}
+          {/* Step 1: Fairway (skip on Par 3s) */}
+          {!roundComplete && !isPar3 && hitFairway === null && (
+            <Choices question="Hit fairway?" options={YES_NO} columns={2} onSelect={setHitFairway} />
+          )}
 
-            {/* Step 3: Putts */}
-            {hitGreen !== null && putts === null && (
-              <>
-                <Text size="sm" weight={500} mb="xs" color="dimmed">Number of Putts</Text>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(5, 1fr)',
-                  gap: '8px',
-                  width: '100%'
-                }}>
-                  {[0, 1, 2, 3, 4].map(num => (
-                    <Button
-                      key={num}
-                      variant="outline"
-                      color="gray"
-                      size="md"
-                      onClick={() => setPutts(num)}
-                      styles={{
-                        root: {
-                          height: '50px',
-                          fontSize: '14px',
-                          width: '100%'
-                        }
-                      }}
-                    >
-                      {num}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            )}
+          {/* Step 2: Green in Regulation */}
+          {!roundComplete && (isPar3 || hitFairway !== null) && hitGreen === null && (
+            <Choices question="Hit green in regulation?" options={YES_NO} columns={2} onSelect={setHitGreen} />
+          )}
 
-            {/* Step 4: Penalties (auto-advance to next hole) */}
-            {putts !== null && (
-              <>
-                <Text size="sm" weight={500} mb="xs" color="dimmed">Penalty Strokes</Text>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: '8px',
-                  width: '100%'
-                }}>
-                  {[0, 1, 2, 3].map(num => (
-                    <Button
-                      key={num}
-                      variant="outline"
-                      color="gray"
-                      size="md"
-                      onClick={() => {
-                        setPenalties(num);
-                        // Auto-advance after penalty selection
-                        setTimeout(() => {
-                          handleNextHole();
-                        }, 100);
-                      }}
-                      styles={{
-                        root: {
-                          height: '50px',
-                          fontSize: '14px',
-                          width: '100%'
-                        }
-                      }}
-                    >
-                      {num}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </Stack>
-      </Paper>
+          {/* Step 3: Putts */}
+          {hitGreen !== null && putts === null && (
+            <Choices question="Number of putts" options={numbers(4)} columns={5} onSelect={setPutts} />
+          )}
+
+          {/* Step 4: Penalties (auto-advance to next hole) */}
+          {putts !== null && (
+            <Choices question="Penalty strokes" options={numbers(3)} columns={4} onSelect={handleNextHole} />
+          )}
+        </div>
+
+        <RoundActions
+          onCancel={onCancel}
+          onSave={quickStats.length > 0 ? handleSaveRound : null}
+          saving={submitting}
+          saveLabel="Save Round"
+        />
+      </div>
 
       {/* Previous Holes Summary */}
       {quickStats.length > 0 && (
-        <Paper p="md" withBorder>
-          <Text size="sm" weight={500} mb="xs">Completed Holes</Text>
-          <Stack spacing="xs">
+        <div className={classes.card}>
+          <h3 className={classes.listTitle}>Completed holes</h3>
+          <ul className={classes.list}>
             {quickStats.map((hole, idx) => (
-              <Group key={idx} position="apart">
-                <Text size="sm">Hole {hole.hole}</Text>
-                <Group spacing="md">
+              <li key={idx}>
+                <span>Hole {hole.hole}</span>
+                <span className={classes.tags}>
                   {hole.hitFairway !== null && (
-                    <Badge size="sm" color={hole.hitFairway ? 'green' : 'gray'}>
-                      {hole.hitFairway ? 'FIR' : 'Miss'}
-                    </Badge>
+                    <span className={`${classes.tag} ${hole.hitFairway ? classes.tagGood : ''}`}>
+                      {hole.hitFairway ? 'Fairway' : 'Missed fairway'}
+                    </span>
                   )}
-                  <Badge size="sm" color={hole.hitGreen ? 'green' : 'gray'}>
-                    {hole.hitGreen ? 'GIR' : 'Miss'}
-                  </Badge>
+                  <span className={`${classes.tag} ${hole.hitGreen ? classes.tagGood : ''}`}>
+                    {hole.hitGreen ? 'GIR' : 'Missed green'}
+                  </span>
                   {hole.penalties > 0 && (
-                    <Badge size="sm" color="orange">{hole.penalties} Pen</Badge>
+                    <span className={`${classes.tag} ${classes.tagWarn}`}>
+                      {hole.penalties} {hole.penalties === 1 ? 'penalty' : 'penalties'}
+                    </span>
                   )}
-                  <Badge size="sm" color="blue">{hole.putts} Putts</Badge>
-                </Group>
-              </Group>
+                  <span className={classes.tag}>{hole.putts} {hole.putts === 1 ? 'putt' : 'putts'}</span>
+                </span>
+              </li>
             ))}
-          </Stack>
-        </Paper>
+          </ul>
+        </div>
       )}
-
-      {/* Action Buttons */}
-      <Group position="apart">
-        <Button variant="subtle" onClick={onCancel} disabled={submitting}>
-          Cancel Round
-        </Button>
-
-        {quickStats.length > 0 && (
-          <Button
-            onClick={handleSaveRound}
-            loading={submitting}
-            variant="subtle"
-            color="green"
-          >
-            Save Round
-          </Button>
-        )}
-      </Group>
-    </Stack>
+    </>
   );
 }
 
@@ -492,18 +384,12 @@ export default function AddRoundForm({
     { value: 'mental', label: 'Mental' }
   ];
 
-  // Determine if current shot needs flaw analysis (only on misses)
-  const needsFlawAnalysis = () => {
-    if (trackingMode !== 'full') return false;
-    if (!currentShotType || !currentResult) return false;
-
-    // Penalties don't need flaw (it's obvious)
-    if (currentShotType === 'penalty') return false;
-
+  // Only misses need flaw analysis
+  const needsFlawAnalysis = (result) => {
     // Success results don't need flaw
     const successResults = ['fairway', 'green', 'in-hole', 'gimme', 'makeable', 'lag',
                            'under-6-feet', '6-20-feet', '20-plus-feet'];
-    if (successResults.includes(currentResult)) return false;
+    if (successResults.includes(result)) return false;
 
     // Everything else is a miss that needs flaw analysis
     return true;
@@ -599,49 +485,48 @@ export default function AddRoundForm({
 
   const shotTypes = getAvailableShotTypes();
 
-  // Handle adding a shot (called when flaw is selected OR when no flaw needed)
-  const handleAddShot = (flaw = null) => {
-    if (!currentShotType || !currentResult) {
-      setError('Please select shot type and result');
+  // Record a shot and move on to the next shot or hole.
+  // flaw is 'execution' or 'mental' for a miss, null for a good shot or penalty
+  const recordShot = (type, result, flaw = null) => {
+    setShots([...shots, { hole: currentHole, shotNumber: currentShot, type, result, flaw }]);
+    setCurrentResult(null);
+    setError('');
+
+    if (result === 'in-hole') {
+      if (currentHole < teeInfo.num_holes) {
+        setCurrentHole(currentHole + 1);
+        setCurrentShot(1);
+        setCurrentShotType('tee-shot');
+      }
       return;
     }
 
-    const newShot = {
-      hole: currentHole,
-      shotNumber: currentShot,
-      type: currentShotType,
-      result: currentResult,
-      flaw: flaw // null if good shot, 'execution' or 'mental' if miss
-    };
+    setCurrentShot(currentShot + 1);
 
-    setShots([...shots, newShot]);
-
-    // Check if hole is complete (ball in hole)
-    if (currentResult === 'in-hole') {
-      // Move to next hole
-      const totalHoles = teeInfo.num_holes;
-      if (currentHole < totalHoles) {
-        setCurrentHole(currentHole + 1);
-        setCurrentShot(1);
-        setCurrentShotType('tee-shot'); // Reset to tee shot for new hole
-      } else {
-        // Round complete!
-        alert('Round complete! Time to save.');
-      }
+    // Choose the next shot type when there's only one it could be
+    if (['green', 'gimme', 'makeable', 'lag', 'under-6-feet', '6-20-feet', '20-plus-feet'].includes(result) || type === 'putt') {
+      setCurrentShotType('putt');
+    } else if (result === 'same-bunker') {
+      setCurrentShotType('bunker');
+    } else if (result === 'fairway') {
+      // On a par 5 the second shot could also be a lay-up
+      const canLayUp = getCurrentHolePar() === 5 && type === 'tee-shot';
+      setCurrentShotType(canLayUp ? null : 'approach');
     } else {
-      // Continue on same hole
-      setCurrentShot(currentShot + 1);
-      // If ball is on green, next shot must be a putt
-      if (currentResult === 'green') {
-        setCurrentShotType('putt');
-      } else {
-        setCurrentShotType(null); // Reset for next shot
-      }
+      setCurrentShotType(null);
     }
+  };
 
-    // Reset form
-    setCurrentResult(null);
-    setError('');
+  // A penalty has no result to choose, so it's recorded straight away
+  const handleTypeSelect = (type) => {
+    if (type === 'penalty') recordShot(type, null);
+    else setCurrentShotType(type);
+  };
+
+  // Good shots are recorded straight away; misses ask what went wrong first
+  const handleResultSelect = (result) => {
+    if (needsFlawAnalysis(result)) setCurrentResult(result);
+    else recordShot(currentShotType, result);
   };
 
   // Handle saving the round
@@ -681,8 +566,9 @@ export default function AddRoundForm({
     let totalShots = 0;
     let totalPar = 0;
 
-    for (let hole = 1; hole < currentHole; hole++) {
+    for (let hole = 1; hole <= currentHole; hole++) {
       const holeShots = shots.filter(s => s.hole === hole);
+      if (!holeShots.some(s => s.result === 'in-hole')) continue;
       totalShots += holeShots.length;
 
       const holePar = holeData.find(h => h.hole_number === hole)?.par || 0;
@@ -695,86 +581,54 @@ export default function AddRoundForm({
   const { totalShots, score } = calculateScore();
   const currentHolePar = getCurrentHolePar();
   const currentHoleShots = getCurrentHoleShots();
+  // The last hole stays on screen once it's finished
+  const roundComplete = currentHoleShots.some(s => s.result === 'in-hole');
 
   if (holeData.length === 0) {
-    return <Text>Loading hole information...</Text>;
+    return (
+      <div className={classes.card}>
+        <div className={classes.empty}>
+          <p className={classes.muted}>{error || 'Loading hole information...'}</p>
+          <Button variant="default" radius="xl" className={toolbar.trigger} onClick={onCancel}>Cancel</Button>
+        </div>
+      </div>
+    );
   }
 
   // Tracking mode selection screen
   if (!trackingMode) {
     return (
-      <Stack spacing="lg">
-        <Paper p="lg" withBorder>
-          <Stack spacing="md">
-            <Text size="xl" weight={600}>Select Tracking Mode</Text>
-            <Text size="sm" color="dimmed">
-              Choose how you want to track this round
-            </Text>
-
-            <Stack spacing="md" mt="md">
-              {/* Quick Stats */}
-              <Paper
-                p="lg"
-                withBorder
-                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                onClick={() => setTrackingMode('quick')}
-                sx={(theme) => ({
-                  '&:hover': {
-                    backgroundColor: theme.colors.blue[0],
-                    borderColor: theme.colors.blue[5]
-                  }
-                })}
-              >
-                <Stack spacing="xs">
-                  <Group position="apart">
-                    <Text size="lg" weight={600}>Quick Stats</Text>
-                    <Badge color="green">2-3 min</Badge>
-                  </Group>
-                  <Text size="sm" color="dimmed">
-                    Track FIRs, GIRs, Penalties, and Putts per hole
-                  </Text>
-                  <Text size="xs" color="dimmed">
-                    Perfect for casual rounds or when you want basic trend tracking
-                  </Text>
-                </Stack>
-              </Paper>
-
-              {/* Full Analysis */}
-              <Paper
-                p="lg"
-                withBorder
-                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                onClick={() => setTrackingMode('full')}
-                sx={(theme) => ({
-                  '&:hover': {
-                    backgroundColor: theme.colors.blue[0],
-                    borderColor: theme.colors.blue[5]
-                  }
-                })}
-              >
-                <Stack spacing="xs">
-                  <Group position="apart">
-                    <Text size="lg" weight={600}>Full Analysis</Text>
-                    <Badge color="blue">25-35 min</Badge>
-                  </Group>
-                  <Text size="sm" color="dimmed">
-                    Shot-by-shot tracking with execution vs mental flaw analysis
-                  </Text>
-                  <Text size="xs" color="dimmed">
-                    For rounds you want to learn from - complete performance insights
-                  </Text>
-                </Stack>
-              </Paper>
-            </Stack>
-          </Stack>
-        </Paper>
-
-        <Group position="apart">
-          <Button variant="subtle" onClick={onCancel}>
+      <div className={classes.card}>
+        <div className={classes.cardHeader}>
+          <div>
+            <h2 className={classes.cardTitle}>How do you want to track this round?</h2>
+            <div className={classes.cardSub}>{courseName}, {teeInfo.tee_name}</div>
+          </div>
+        </div>
+        <div className={classes.cardBody}>
+          <button type="button" className={classes.mode} onClick={() => setTrackingMode('quick')}>
+            <span className={classes.modeTitle}>
+              Quick Stats <span className={classes.tag}>2-3 min</span>
+            </span>
+            <span className={classes.muted}>
+              Fairways, greens, penalties and putts for each hole. Good for casual rounds.
+            </span>
+          </button>
+          <button type="button" className={classes.mode} onClick={() => setTrackingMode('full')}>
+            <span className={classes.modeTitle}>
+              Full Analysis <span className={classes.tag}>25-35 min</span>
+            </span>
+            <span className={classes.muted}>
+              Every shot, and whether a miss was execution or mental. For rounds you want to learn from.
+            </span>
+          </button>
+        </div>
+        <div className={classes.cardFooter}>
+          <Button variant="subtle" color="gray" size="compact-sm" className={toolbar.quietAction} onClick={onCancel}>
             Cancel
           </Button>
-        </Group>
-      </Stack>
+        </div>
+      </div>
     );
   }
 
@@ -799,272 +653,107 @@ export default function AddRoundForm({
 
   // Full Analysis Mode (rest of component)
   return (
-    <Stack spacing="lg">
+    <>
       {error && (
-        <Alert color="red" title="Error" onClose={() => setError('')} withCloseButton>
+        <Alert color="red" radius="md" mb={20} onClose={() => setError('')} withCloseButton>
           {error}
         </Alert>
       )}
 
-      {/* Round Header */}
-      <Paper p="md" withBorder style={{ backgroundColor: 'red' }}>
-        <Group position="apart">
-          <div>
-            <Text size="lg" weight={600}>
-              Hole {currentHole} {currentHolePar && `(Par ${currentHolePar})`}
-            </Text>
-            <Text size="sm" color="dimmed">
-              {courseName} - {teeInfo.tee_name}
-            </Text>
-          </div>
+      <div className={classes.card}>
+        <RoundHeader hole={currentHole} par={currentHolePar} courseName={courseName} teeName={teeInfo.tee_name}>
           {currentHole > 1 && (
-            <div style={{ textAlign: 'right' }}>
-              <Text size="lg" weight={600}>
-                Total Shots: {totalShots}{' '}
-                <Text component="span" weight={700} color={score === 0 ? 'green' : score > 0 ? 'red' : 'blue'}>
-                  ({score > 0 ? `+${score}` : score === 0 ? 'E' : score})
-                </Text>
-              </Text>
-            </div>
+            <>
+              <div>Total shots: {totalShots}</div>
+              <div>{score > 0 ? `+${score}` : score === 0 ? 'Even par' : score}</div>
+            </>
           )}
-        </Group>
-      </Paper>
+        </RoundHeader>
 
-      {/* Shot Entry Form */}
-      <Paper p="lg" withBorder>
-        <Stack spacing="lg">
-          <Group position="apart">
-            <Text size="lg" weight={600}>
-              Shot {currentShot}
-            </Text>
-            {currentShot === 1 && (
-              <Badge size="lg" color="blue" variant="light">Tee Shot</Badge>
-            )}
-          </Group>
+        {/* Shot Entry Form: one grid that changes between shot type, result and flaw */}
+        <div className={classes.cardBody}>
+          {roundComplete && <p className={classes.muted}>Round complete. Save it below.</p>}
 
-          {/* Single button grid area - morphs between shot type, result, and sentiment */}
-          <div style={{ width: '100%', maxWidth: '600px' }}>
-            {/* Shot Type */}
-            {!currentShotType && (
-              <>
-                <Text size="sm" weight={500} mb="xs" color="dimmed">Shot Type</Text>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: '8px',
-                  width: '100%'
-                }}>
-                  {shotTypes.map(type => (
-                    <Button
-                      key={type.value}
-                      variant="outline"
-                      color="gray"
-                      size="md"
-                      onClick={() => {
-                        setCurrentShotType(type.value);
-                      }}
-                      styles={{
-                        root: {
-                          height: '50px',
-                          fontSize: '14px',
-                          width: '100%'
-                        }
-                      }}
-                    >
-                      {type.label}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            )}
+          {/* Shot Type */}
+          {!roundComplete && !currentShotType && (
+            <Choices
+              question={`Shot ${currentShot}: what type of shot?`}
+              options={shotTypes}
+              columns={3}
+              onSelect={handleTypeSelect}
+            />
+          )}
 
-            {/* Result (skip for penalty shots) */}
-            {currentShotType && !currentResult && currentShotType !== 'penalty' && (
-              <>
-                <Text size="sm" weight={500} mb="xs" color="dimmed">Result</Text>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: '8px',
-                  width: '100%'
-                }}>
-                  {shotResults.map(result => (
-                    <Button
-                      key={result.value}
-                      variant="outline"
-                      color="gray"
-                      size="md"
-                      onClick={() => {
-                        setCurrentResult(result.value);
-                      }}
-                      styles={{
-                        root: {
-                          height: '50px',
-                          fontSize: '14px',
-                          width: '100%'
-                        }
-                      }}
-                    >
-                      {result.label}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            )}
+          {/* Result */}
+          {!roundComplete && currentShotType && !currentResult && (
+            <Choices
+              question={`Shot ${currentShot}, ${allShotTypes.find(t => t.value === currentShotType)?.label.toLowerCase()}: where did it go?`}
+              options={shotResults}
+              columns={3}
+              onSelect={handleResultSelect}
+            />
+          )}
 
-            {/* Flaw Analysis (only on misses) OR Auto-advance (on good shots) */}
-            {currentShotType && (currentResult || currentShotType === 'penalty') && (() => {
-              const needsFlaw = needsFlawAnalysis();
+          {/* Flaw Analysis (only on misses) */}
+          {!roundComplete && currentShotType && currentResult && (
+            <Choices
+              question="What went wrong?"
+              options={flawOptions}
+              columns={2}
+              onSelect={(flaw) => recordShot(currentShotType, currentResult, flaw)}
+            />
+          )}
+        </div>
 
-              // If shot doesn't need flaw, useEffect will auto-advance
-              if (!needsFlaw) {
-                return <Text size="sm" color="dimmed" ta="center">Processing...</Text>;
-              }
-
-              // Shot needs flaw analysis - show buttons
-              return (
-                <>
-                  <Text size="sm" weight={500} mb="xs" color="dimmed">What went wrong?</Text>
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(2, 1fr)',
-                    gap: '8px',
-                    width: '100%'
-                  }}>
-                    {flawOptions.map(flaw => (
-                      <Button
-                        key={flaw.value}
-                        variant="outline"
-                        color="gray"
-                        size="md"
-                        onClick={() => {
-                          // Add shot with flaw
-                          const newShot = {
-                            hole: currentHole,
-                            shotNumber: currentShot,
-                            type: currentShotType,
-                            result: currentResult,
-                            flaw: flaw.value
-                          };
-
-                          setShots(prev => [...prev, newShot]);
-
-                          // Check if hole is complete
-                          if (currentResult === 'in-hole') {
-                            const totalHoles = teeInfo.num_holes;
-                            if (currentHole < totalHoles) {
-                              setCurrentHole(currentHole + 1);
-                              setCurrentShot(1);
-                              setCurrentShotType('tee-shot');
-                            }
-                          } else {
-                            setCurrentShot(prev => prev + 1);
-
-                            // Auto-set next shot type
-                            if (currentResult === 'green' || ['gimme', 'makeable', 'lag', 'under-6-feet', '6-20-feet', '20-plus-feet'].includes(currentResult)) {
-                              setCurrentShotType('putt');
-                            } else if (currentResult === 'same-bunker') {
-                              setCurrentShotType('bunker');
-                            } else if (currentResult === 'fairway') {
-                              const holePar = getCurrentHolePar();
-                              const isPar5SecondShot = holePar === 5 && currentShotType === 'tee-shot';
-                              setCurrentShotType(isPar5SecondShot ? null : 'approach');
-                            } else {
-                              setCurrentShotType(null);
-                            }
-                          }
-
-                          // Reset form
-                          setCurrentResult(null);
-                        }}
-                        styles={{
-                          root: {
-                            height: '50px',
-                            fontSize: '14px',
-                            width: '100%'
-                          }
-                        }}
-                      >
-                        {flaw.label}
-                      </Button>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-        </Stack>
-      </Paper>
+        <RoundActions
+          onCancel={onCancel}
+          onSave={shots.length > 0 ? handleSaveRound : null}
+          saving={submitting}
+          saveLabel={`Save Round (${shots.length} ${shots.length === 1 ? 'shot' : 'shots'})`}
+        />
+      </div>
 
       {/* Current Hole Shots - Below entry form to keep form position stable */}
       {currentHoleShots.length > 0 && (
-        <Paper p="md" withBorder>
-          <Text size="sm" weight={500} mb="xs">
-            Hole {currentHole} - Shot History
-          </Text>
-          <Timeline active={currentHoleShots.length} bulletSize={24} lineWidth={2}>
+        <div className={classes.card}>
+          <h3 className={classes.listTitle}>Hole {currentHole} shots</h3>
+          <ul className={classes.list}>
             {currentHoleShots.map((shot, idx) => (
-              <Timeline.Item
-                key={idx}
-                title={
-                  <Group position="apart">
-                    <Text size="sm">Shot {shot.shotNumber}</Text>
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      color="red"
-                      compact
-                      onClick={() => {
-                        // Remove this shot and all subsequent shots on this hole
-                        const updatedShots = shots.filter(s =>
-                          s.hole !== currentHole || s.shotNumber < shot.shotNumber
-                        );
-                        setShots(updatedShots);
-
-                        // Reset to this shot number
-                        setCurrentShot(shot.shotNumber);
-                        setCurrentShotType(shot.shotNumber === 1 ? 'tee-shot' : null);
-                        setCurrentResult(null);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  </Group>
-                }
-                bullet={<Text size="xs">{shot.shotNumber}</Text>}
-              >
-                <Text size="sm">
-                  {allShotTypes.find(s => s.value === shot.type)?.label} → {' '}
-                  {allShotResults.find(r => r.value === shot.result)?.label}
-                </Text>
+              <li key={idx}>
+                <span className={classes.shotText}>
+                  <span className={classes.shotNumber}>{shot.shotNumber}</span>
+                  {allShotTypes.find(t => t.value === shot.type)?.label}
+                  {shot.result && ` → ${allShotResults.find(r => r.value === shot.result)?.label}`}
+                </span>
                 {shot.flaw && (
-                  <Badge size="sm" color={shot.flaw === 'execution' ? 'red' : 'orange'} variant="light">
+                  <span className={`${classes.tag} ${classes.tagWarn}`}>
                     {shot.flaw === 'execution' ? 'Execution' : 'Mental'}
-                  </Badge>
+                  </span>
                 )}
-              </Timeline.Item>
+                <Button
+                  size="compact-sm"
+                  variant="subtle"
+                  className={toolbar.primaryAction}
+                  onClick={() => {
+                    // Remove this shot and all subsequent shots on this hole
+                    const updatedShots = shots.filter(s =>
+                      s.hole !== currentHole || s.shotNumber < shot.shotNumber
+                    );
+                    setShots(updatedShots);
+
+                    // Reset to this shot number
+                    setCurrentShot(shot.shotNumber);
+                    setCurrentShotType(shot.shotNumber === 1 ? 'tee-shot' : null);
+                    setCurrentResult(null);
+                  }}
+                >
+                  Edit
+                </Button>
+              </li>
             ))}
-          </Timeline>
-        </Paper>
+          </ul>
+        </div>
       )}
-
-      {/* Action Buttons */}
-      <Group position="apart">
-        <Button variant="subtle" onClick={onCancel} disabled={submitting}>
-          Cancel Round
-        </Button>
-
-        {shots.length > 0 && (
-          <Button
-            onClick={handleSaveRound}
-            loading={submitting}
-            variant="subtle"
-            color="green"
-          >
-            Save Round ({shots.length} shots)
-          </Button>
-        )}
-      </Group>
-    </Stack>
+    </>
   );
 }

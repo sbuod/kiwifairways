@@ -1,5 +1,7 @@
 # Round Tracking - Two-Tier System
 
+**Status (2026-12-31):** both modes can be filled in from start to finish, but **rounds don't save yet**. The Save button only shows a message. The plan for saving is in [Saving rounds](#saving-rounds-planned-not-built), waiting on the user's answers there.
+
 ## Overview
 Built a flexible round tracking system with two modes to match different use cases:
 1. **Quick Stats** (2-3 min) - FIR, GIR, Penalties, Putts per hole
@@ -98,7 +100,8 @@ Complete shot-by-shot tracking with execution vs mental flaw analysis for rounds
 
 **Auto-Progression**
 - No "Add Shot" button - clicking sentiment automatically records shot and moves to next
-- Result section hidden for penalty shots (only 2 clicks needed)
+- Penalty shots are recorded as soon as they're picked (no result or flaw)
+- After the last hole, the buttons are replaced by "Round complete. Save it below."
 
 **Contextual Options**
 - Only relevant shot types/results shown based on previous shot
@@ -197,7 +200,7 @@ Only asked when a shot misses (fairway miss, green miss, missed putt, etc.):
 - Resets to Shot 1, Tee Shot
 
 ## Round Completion
-- After final hole completed, shows "Round complete! Time to save."
+- After final hole completed, shows "Round complete. Save it below." and stops taking entries (both modes)
 - User can save round or cancel
 
 ## Data Structures
@@ -219,35 +222,57 @@ Only asked when a shot misses (fairway miss, green miss, missed putt, etc.):
   hole: 1,              // Hole number (1-18 or 1-9)
   shotNumber: 1,        // Shot number on this hole
   type: 'tee-shot',     // Shot type
-  result: 'fairway',    // Shot result (or 'penalty' for penalty shots)
+  result: 'fairway',    // Shot result (null for penalty shots)
   flaw: null            // null if good shot, 'execution' or 'mental' if miss
 }
 ```
 
-## Database Integration (TODO)
+## Saving rounds (planned, not built)
 
-### Tables Needed
-1. **`rounds` table**
-   - user_id, course_id, tee_id, round_date
-   - tracking_mode ('quick' or 'full')
-   - created_at, updated_at
+Discussed 2026-12-31. Purpose: stats first, and maybe an unofficial handicap later. This replaces an earlier plan with a separate `hole_stats` table for Quick Stats only.
 
-2. **`shots` table** (Full Analysis mode only)
-   - round_id, hole, shot_number
-   - type, result
-   - flaw (nullable: 'execution', 'mental', or null)
+### Waiting on the user
 
-3. **`hole_stats` table** (Quick Stats mode only)
-   - round_id, hole
-   - hit_fairway (nullable - null on Par 3s)
-   - hit_green
-   - penalties
-   - putts
+1. **Would they really use Full Analysis?** If not, stop after step 1 below and drop `round_shots`.
+2. **Happy to start with Quick Stats only?** (recommended)
+3. **Swap the "green in regulation" question for the score?** (recommended)
+4. **Save unfinished rounds?** (recommended, but leave them out of scoring averages and handicaps)
 
-### Implementation Tasks
-- Save round on completion based on mode
-- Display rounds history with mode indicator
-- Analytics view varies by tracking mode
+### Tables
+
+| Table | One row per | Holds |
+|---|---|---|
+| `rounds` | round | user, tee (`course_tees.id`), date, mode (quick or full), whether it's finished |
+| `round_holes` | hole | score, putts, penalties, fairway hit (blank on par 3s), green hit |
+| `round_shots` | shot, Full Analysis only | hole, shot number, type, result, flaw |
+
+- Both modes fill in `round_holes`, so stats work the same way for either. For Full Analysis, work the hole totals out from the shots when saving, so the two always agree.
+- A round links to the tee row that was active when it was entered. Those rows never change (see [tees.md](tees.md)), so the rating, slope, pars and stroke indexes stay right without being copied.
+- Private: people can only read and change their own rounds, and only invited accounts can save them (policy in [database.md](database.md#who-can-sign-in-user_profiles)).
+
+### Quick Stats needs the score
+
+It doesn't ask for one today, so there could be no scoring average or handicap. Asking for the score instead of the green question adds no taps: a green is hit in regulation when score minus putts is no more than par minus 2.
+
+### Build order
+
+1. **Quick Stats:** `rounds` and `round_holes`; the score question; saving; a backup on the phone during the round, so a locked screen or lost signal doesn't lose it; and a My Rounds list with delete. Hide Full Analysis until step 2, as it couldn't be saved.
+2. **Full Analysis:** add `round_shots`. Nothing from step 1 needs redoing.
+3. **Stats pages.**
+4. **Handicap estimate,** if wanted.
+
+Saving must store the whole round or nothing, never half a round.
+
+### Handicaps
+
+An estimate from the best 8 of the last 20 score differentials: (113 / slope) x (adjusted score - course rating), with each hole capped at net double bogey, which needs the stroke indexes. Check the current World Handicap System rules before building. It would be unofficial: official handicaps come from Golf NZ. 9-hole rounds need their own ratings, which haven't been collected, so start with 18 holes.
+
+### Alternatives and weak spots
+
+- **Everything in one column of `rounds`:** quicker to build, but each new stat gets harder.
+- **Shots only, no hole table:** doesn't work, as Quick Stats has no shots.
+- **Rounds and holes only:** simpler, and the right choice if Full Analysis won't be used. It would lose miss directions and execution or mental.
+- **Backdated rounds:** the tee picker only offers today's tees, so a round from before a re-rating would use the newer figures. A small error.
 
 ## UI/UX Principles Applied
 1. **Minimize clicks**: Auto-advance, auto-default, skip unnecessary fields
