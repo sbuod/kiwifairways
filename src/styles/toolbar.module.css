@@ -1,5 +1,5 @@
 /* src/styles/toolbar.module.css — Filters / Columns / Location toolbar,
-   and the signed-in hamburger menu */
+   and the hamburger menu */
 
 /* Filters / Columns trigger buttons */
 .trigger {
@@ -153,6 +153,11 @@
 /* Hamburger menu (used with .dropdown) */
 .menuDropdown {
   padding: 0 0 6px;
+}
+
+/* Signed out: no name at the top, so even spacing */
+.menuDropdownPlain {
+  padding: 6px 0;
 }
 
 .menuUser {

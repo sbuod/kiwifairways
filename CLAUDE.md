@@ -130,7 +130,7 @@ The three ranking columns and their picker group are switched off with `SHOW_RAN
 
 ### Signed-in Features (By Invitation, In Progress)
 
-The menu in `Header.jsx` only shows when signed in. `/login` is live but not linked from the site.
+The menu in `Header.jsx` shows to everyone: Home and Sign In when signed out, and the full menu when signed in.
 
 - **Played tick boxes**: a "Played" column, always last in the main table, only when signed in (`src/lib/usePlayedCourses.js`). Ticking adds a row to `user_played_courses` with no favourite hole or notes; unticking deletes the row, asking first if it has either or is ranked
 - **Played Courses** (`src/pages/my-courses.js`, `useMyCourses.js`, `CourseRanking.jsx`): drag played courses into order (dnd-kit) or type a position; saves automatically. The pencil edits favourite hole and notes. Courses are added and removed with the tick boxes on the homepage

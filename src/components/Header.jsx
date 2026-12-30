@@ -4,7 +4,7 @@ import { Center, Tooltip } from '@mantine/core';
 import { HamburgerMenu } from './auth/HamburgerMenu';
 import classes from '../styles/header.module.css';
 
-// The menu only shows when signed in
+// Signed-out visitors get a short menu with a Sign In link
 export const Header = () => {
   return (
     <Center component="header" className={classes.header}>
