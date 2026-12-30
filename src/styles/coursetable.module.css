@@ -198,3 +198,15 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Phones: stop the table being dragged around inside its container. The
+   table isn't height-limited here (see isMobile in CourseTable.jsx), so
+   vertical swipes should scroll the page. Sideways scrolling stays, without
+   the bounce. Keep this below 834px: from 834px up the table scrolls
+   internally. !important beats the inline overflow set by Mantine. */
+@media (max-width: 833.98px) {
+  .tableWrapper :global(.mantine-ScrollArea-viewport) {
+    overflow-y: hidden !important;
+    overscroll-behavior-x: none;
+  }
+}
