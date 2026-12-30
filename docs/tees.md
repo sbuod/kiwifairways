@@ -8,13 +8,13 @@ Goal: keep par, rating, slope and length up to date from golf.co.nz, store every
 
 Made by the user:
 - golf.co.nz's figures are trusted.
-- Regular "Saturday" tees only: no temporary, combo, pro-am or similar tees.
+- Store the regular "Saturday" tees, plus the one tee each course's main-table figures come from, even if that is a championship or tournament tee. No temporary, combo, pro-am or similar tees otherwise. Exact rules: [Choosing the tees](#choosing-the-tees).
 - Hole-by-hole data (par, length, stroke index) is loaded with the tees (changed 2026-12-30), so people logging a round just pick a course and a tee. 18-hole tees first; golf.co.nz's separate 9-hole ratings can wait until round logging is built.
-- Keep a history, to show later which courses changed and how (the site is for golf nerds). It lives in `course_tees` itself, not a separate table: see [Database](#database). The user's own figures in `course_layouts` become the first row for each course's headline tee, dated from that course's older `course_stats` row (when they were collected).
+- Keep a history, to show later which courses changed and how (the site is for golf nerds). It lives in `course_tees` itself, not a separate table: see [Database](#database). The user's own figures in `course_layouts` become the first row for each course's main-table tee where they differ, dated from that course's older `course_stats` row (when they were collected).
 - Tees come from golf.co.nz, so users no longer add them.
 
 Agreed as part of the plan:
-- The main table shows one set of figures per course, answering "how hard can it play?" (the user's rule, 2026-12-31): the hardest-rated men's 18-hole tee, including championship and tournament tees, and the hardest version where a club lists several. Left out because they aren't the real course: temporary, combo, trial, flood, winter, junior and par 3 layouts, holes out of play, and one nine played twice. On a tie, use the tee matching the old figures.
+- The main table shows one set of figures per course, answering "how hard can it play?" (the user's rule, 2026-12-31): the hardest-rated men's 18-hole tee, including championship and tournament tees, and the hardest version where a club lists several. Left out because they aren't the real course: temporary, combo, trial, flood, winter, junior and par 3 layouts, holes out of play, and one nine played twice. Exact rules, including ties: [The main-table tee](#the-main-table-tee).
 - `course_layouts.holes` is the real number of holes on the ground and stays the user's figure. Only par, rating, slope and length are updated. 9-hole courses are rated as 18 (two loops) on golf.co.nz, the same as the user's figures.
 - Women's tees are saved too; they have their own ratings.
 - Nothing on the site changes until the user has checked a comparison of old and new figures.
@@ -44,18 +44,64 @@ For each tee in `getMarkers`:
 
 About 3 lookups per club, so roughly an hour for them all.
 
-## Choosing the regular tees
+## Choosing the tees
 
-Clubs list many special tees: Titirangi has 109 men's 18-hole ones. Keep a tee only if:
-- its first hole's `Alias` is exactly `1` (drops 10th-start versions), and
-- its name doesn't end in ` C` (also a 10th-start version), and
-- its name doesn't match: temp, combo, comp, rotation, out, x2, pro am, junior, waap, aac, nz amateur, championship, open, hickory, a number followed by A (e.g. `11A`), or `5B` (Titirangi's temporary layout).
+These are the full rules used for the 2026-12-31 load, so the scripts can be rebuilt from this page. Clubs list many special tees: Titirangi has 109 men's 18-hole ones, of which 6 are regular.
 
-The full read showed this list is too short, and wrong in one place: at Tara Iti and Te Arai, a tee called just "Championship" is the regular back tee, so keep it. More special names to leave out include composite, alternate, trial, flood, midweek, weekday names, tournament, corporate, ambrose and "Short 18". The rules in use are in `golfnz-tees/compare_tees.py` and `build_load.py` (outside this repo).
+Tees are judged mostly by name, using the two lists below. Trim spaces off the name first and ignore capitals. A tee's "first hole" is the `Alias` of the first hole in its list; 10th-start versions begin with 10.
 
-Tees loaded: the regular ones plus each course's headline tee, 2,428 in all (men's and women's), each with 18 holes and within the database's limits. Of 378 courses, 214 match the old figures exactly, 158 change, 4 were blank before, and 2 have no tees on golf.co.nz and keep the old figures (Apiti, Pegasus).
+### Regular tees
 
-The filter matters for the main table too: Wānaka's "Blue Back x2" is rated higher than its real Blue tee.
+A tee (men's or women's) is regular, and is loaded, if all of these are true:
+- its name matches neither list below
+- its name doesn't end in ` C` (a 10th-start version)
+- its first hole is exactly `1`. This check is skipped for clubs that list several versions of their course
+
+**List 1, not a regular tee:** temporary and combo layouts, competitions and tournaments, weekday tees, alternates and so on.
+
+```
+temp|combo|\bcomp\b|composite|hybrid|rotation|\bout\b|x ?2\b|\bf9\b|pro ?am|junior|waap|\baac\b|amateur|\bopen\b|hickory|\d+[ab]\b|trial|fl(oo)?d\b|alternat|\balt\b|mid ?week|\bmw\b|ambrose|vets|tournament|seniors|nzs[ps]|charles tour|corporate|\bold\b|winter|(mon|tues|wednes|thurs|fri)day|\bwed\b|\bsat\b|classic|professional|champion$|super6|disc\b|futures|par 3|short (5|6|18)\b|championship .+|.+ championship|\bchamp\b
+```
+
+A tee called just "Championship" is kept on purpose: it is the regular back tee at Tara Iti and Te Arai.
+
+**List 2, not the real course:** temporary, combo, trial, flood, winter, junior and par 3 layouts, disc golf, holes out of play, and one nine played twice.
+
+```
+temp|combo|\bout\b|x ?2\b|\bf9\b|trial|fl(oo)?d\b|junior|rotation|disc\b|par 3|\d+ ?[ab]\b(?<!^white a)|winter|short (5|6)\b
+```
+
+### The main-table tee
+
+The main table answers "how hard can it play?", so it can use a tee on list 1, but never one on list 2. For each course:
+1. Take the men's 18-hole tees whose name doesn't match list 2 and doesn't end in ` C`, and whose first hole starts with 1 but isn't 10 to 19 (any first hole if the club lists several versions).
+2. Pick the highest rating. If tied, the higher slope, then the longer, then the one matching the old figures, then a regular tee.
+3. Load that tee even if it isn't regular, along with any tee of the same name whose first hole starts with 1, which picks up the women's equivalent.
+
+Courses whose main-table tee isn't a regular one: Avondale (White Championship), Barley Station (Blue 2), Fairview (Championship Blue), Miramar (Wednesday Black), Royal Auckland and Grange (Black, Nicklaus Design), Takapuna (Blue Tournament), Waipukurau (White Alternate) and Windross Farm (Championship Black).
+
+Harder-rated tees left out on purpose, because they aren't the real course: Pahiatua White Temporary, Amberley White Flood, Wānaka Blue Back x2, Whangamata Blue Back x 2, Greenacres White Back 9 x2, Balclutha White F9 x 2, Inglewood Disc, and Millbrook Remarkables Black Combo 1 and 2.
+
+New special names will turn up. Before each load, look over any new tee names and any course whose main-table tee has changed.
+
+### What gets loaded
+
+For each tee:
+- **Figures:** rating is `UsgaNzcr` and slope is the tee's `SlopeRating`. Par and length are the holes added up. `num_holes` is 18.
+- **Holes:** numbered 1 to 18 in the order played, with `stroke_index` from `Stroke`.
+- **Names:** where a club lists several versions, the version goes in brackets after the tee name. A name repeated within one course and gender would get a number on the end; none did.
+- **`valid_from`:** the day golf.co.nz was read, except for a men's tee whose rating, slope, par and length all exactly match the old figures. That tee gets the date of the course's first `course_stats` row, when the user collected them.
+
+The user's old figures become an inactive `manual` row, under the main-table tee's name and dated from the course's first `course_stats` row, only if:
+- they differ from the main-table tee, and none of the four is blank
+- they don't exactly match another men's tee that was loaded (then it was just a different tee, not a change)
+- the course isn't one of the four typing slips: Methven, Omanu, Northland and Piopio Aria
+
+In `course_layouts`, only `par`, `rating`, `slope`, `length` and `name` (the tee's name) are updated, from the main-table tee. `holes` never changes.
+
+### Result
+
+Tees loaded: 2,428 in all (men's and women's), each with 18 holes and within the database's limits. Of 378 courses, 214 match the old figures exactly, 158 change, 4 were blank before, and 2 have no tees on golf.co.nz and keep the old figures (Apiti, Pegasus).
 
 ## Test results (10 clubs, 12 courses)
 
@@ -111,7 +157,7 @@ Also:
 - Everyone can read all rows, active and inactive. Nobody can add or change tees or holes through the website: the old rules that let users do so go, which also closes a gap that let someone approve their own tee.
 - The "add tee markers" form is gone from `/activity`, and the tee picker there offers active tees only.
 - Older limits still apply: rating 50 to 90, slope 55 to 155, total par 27 to 90, hole par 3 to 5. golf.co.nz figures outside these (very short courses, par 6 holes) would be refused, so check for them before loading.
-- `course_layouts` keeps its shape, so `courses_with_distance` doesn't change. Its `name` column (blank today) can hold which tee the figures come from.
+- `course_layouts` keeps its shape, so `courses_with_distance` doesn't change. Its `name` column holds which tee the figures come from.
 
 Rules:
 - Only one active row per course, tee name, gender and number of holes. Have the database enforce it.
@@ -129,7 +175,10 @@ Known weak spots:
 ## Steps
 
 1. Done 2026-12-31: database script run, tee form removed.
-2. Read all clubs with `node scripts/collect-tees.mjs` (about an hour). It keeps every tee, special ones included, in `golfnz-tees/tees_<date>.json` next to the project folder, not in this public repo. If it stops, run it again the same day, or with `--out <same file>`, to carry on. Keep these files: they are the backup.
+2. Read all clubs with `node scripts/collect-tees.mjs` (about an hour). It keeps every tee, special ones included, in `golfnz-tees/tees_<date>.json` next to the project folder, not in this public repo. If it stops, run it again the same day, or with `--out <same file>`, to carry on. Files in that folder:
+   - **Keep:** `tees_<date>.json` (what golf.co.nz said) and `our_figures_2026-12-31.json` (the only full copy of the user's old figures).
+   - **Useful for the next run:** `compare_tees.py`, `build_load.py`, `picks.json`, `stats_dates.json`. The rules in them are all written [above](#choosing-the-tees).
+   - **Safe to delete:** `load/` and `cmp_out.txt`.
 3. Done 2026-12-31: comparison reviewed, rules settled.
 4. Done 2026-12-31: loaded the files in `golfnz-tees/load/`, in order: import `1_course_tees.csv` into `course_tees`, then `2_course_holes.csv` into `course_holes` (Supabase Table Editor), then run `3_history_and_main_table.sql`. Step 3 changes the live site straight away. The old main-table figures are backed up in `golfnz-tees/our_figures_2026-12-31.json`.
 5. Repeat now and then. How often isn't decided; monthly was suggested. The next run needs a script that compares with what's loaded and adds only the changes.
