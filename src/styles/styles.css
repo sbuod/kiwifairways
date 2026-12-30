@@ -4,9 +4,7 @@ KIWI FAIRWAYS - CSS TABLE OF CONTENTS
 ===========================================
 1. CSS Variables
 2. Base Styles & Layout
-3. Logo & Branding
-4. Loading States
-5. Responsive Design - Tablet (834px)
+3. Loading States
 ===========================================
 */
 
@@ -39,19 +37,7 @@ body {
   margin-top: 2rem;
 }
 
-/* ========== 3. LOGO & BRANDING ========== */
-.logo-container {
-  text-align: center;
-  padding: 0;
-  width: 100%;
-}
-
-.site-logo {
-  max-width: 250px;
-  height: auto;
-}
-
-/* ========== 4. LOADING STATES ========== */
+/* ========== 3. LOADING STATES ========== */
 .loading-container {
   text-align: center;
   padding: 3rem 0;
@@ -75,11 +61,4 @@ body {
 .loading-text {
   margin-top: 0.5rem;
   color: var(--text-light);
-}
-
-/* ========== 5. RESPONSIVE DESIGN - TABLET (834px) ========== */
-@media only screen and (max-width: 834px) {
-  .site-logo {
-    max-width: 200px;
-  }
 }

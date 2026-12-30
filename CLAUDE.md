@@ -82,7 +82,7 @@ Access the auth context in any component with `useAuth()` hook. The login page (
 ### Page Structure
 
 - `src/pages/index.js`: Main page - displays filterable course table
-- `src/pages/login.js`: Google OAuth login page
+- `src/pages/login.js`: Google OAuth login page, worded as invitation only (styles in `src/styles/login.module.css`)
 - `src/pages/_app.js`: App wrapper with MantineProvider and AuthProvider
 - `src/pages/_document.js`: HTML document structure
 

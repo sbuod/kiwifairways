@@ -17,8 +17,8 @@ export const useAuth = () => {
 
 // Friendly messages shown on the login page when a sign-in doesn't go through
 const NOT_ALLOWED_NOTICE =
-  "Thanks for dropping by! Login isn't open to anyone else just yet, but you're welcome to browse all the courses.";
-const SIGN_IN_FAILED_NOTICE = "Sign-in didn't go through. Please try again.";
+  "That Google account hasn't been invited yet. If you were invited, please sign in with the account your invitation was for.";
+const SIGN_IN_FAILED_NOTICE = "Sign-in wasn't completed. Please try again.";
 const CHECK_FAILED_NOTICE = "We couldn't check your account just now. Please refresh the page to try again.";
 
 // When Google sign-in is refused or cancelled, Supabase sends the visitor back
