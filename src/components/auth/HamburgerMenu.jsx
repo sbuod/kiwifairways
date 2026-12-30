@@ -24,6 +24,13 @@ export const HamburgerMenu = () => {
   // Extract user name from user metadata (Google provides full_name)
   const displayName = user?.user_metadata?.full_name || user?.email;
 
+  // No need for a Home link when already on the home page
+  const homeItem = router.pathname !== '/' && (
+    <Menu.Item leftSection={<IconHome size={16} />} onClick={() => router.push('/')}>
+      Home
+    </Menu.Item>
+  );
+
   return (
     <Menu
       opened={menuOpened}
@@ -57,9 +64,7 @@ export const HamburgerMenu = () => {
 
             <Menu.Divider />
 
-            <Menu.Item leftSection={<IconHome size={16} />} onClick={() => router.push('/')}>
-              Home
-            </Menu.Item>
+            {homeItem}
 
             <Menu.Item leftSection={<IconGolf size={16} />} onClick={() => router.push('/my-courses')}>
               Played Courses
@@ -77,9 +82,7 @@ export const HamburgerMenu = () => {
           </>
         ) : (
           <>
-            <Menu.Item leftSection={<IconHome size={16} />} onClick={() => router.push('/')}>
-              Home
-            </Menu.Item>
+            {homeItem}
 
             <Menu.Item leftSection={<IconLogin size={16} />} onClick={() => router.push('/login')}>
               Sign In
