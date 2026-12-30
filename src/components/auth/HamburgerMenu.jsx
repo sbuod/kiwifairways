@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Menu, ActionIcon, Text } from '@mantine/core';
-import { IconHome, IconGolf, IconEdit, IconLogout } from '@tabler/icons-react';
+import { IconHome, IconGolf, IconEdit, IconLogout, IconMenu2 } from '@tabler/icons-react';
 import { useAuth } from './AuthProvider';
 import { useRouter } from 'next/router';
+import classes from '../../styles/toolbar.module.css';
 
 export const HamburgerMenu = () => {
   const { user, logout, isAuthenticated } = useAuth();
@@ -28,47 +29,29 @@ export const HamburgerMenu = () => {
       opened={menuOpened}
       onChange={setMenuOpened}
       position="bottom-end"
+      width={220}
+      shadow="md"
+      radius="md"
       withinPortal
+      classNames={{
+        dropdown: `${classes.dropdown} ${classes.menuDropdown}`,
+        item: classes.menuItem,
+        divider: classes.menuDivider,
+      }}
     >
       <Menu.Target>
-        <ActionIcon size="lg" variant="subtle" aria-label="Menu">
-          {/* Simple hamburger icon made with divs */}
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '3px',
-            cursor: 'pointer'
-          }}>
-            <div style={{
-              width: '20px',
-              height: '2px',
-              backgroundColor: '#333',
-              borderRadius: '1px'
-            }} />
-            <div style={{
-              width: '20px',
-              height: '2px',
-              backgroundColor: '#333',
-              borderRadius: '1px'
-            }} />
-            <div style={{
-              width: '20px',
-              height: '2px',
-              backgroundColor: '#333',
-              borderRadius: '1px'
-            }} />
-          </div>
+        <ActionIcon size={36} radius="xl" variant="default" aria-label="Menu" className={classes.trigger}>
+          <IconMenu2 size={18} color="var(--mantine-color-kfGreen-6)" />
         </ActionIcon>
       </Menu.Target>
 
       <Menu.Dropdown>
-        {/* User info section */}
-        <Menu.Item disabled>
-          <Text size="xs" color="dimmed">Signed in as</Text>
-          <Text size="sm" weight={500}>
+        <div className={classes.menuUser}>
+          <Text size="xs" fw={500} c="dimmed">Signed in as</Text>
+          <Text size="sm" fw={500} truncate>
             {displayName}
           </Text>
-        </Menu.Item>
+        </div>
 
         <Menu.Divider />
 
@@ -86,8 +69,7 @@ export const HamburgerMenu = () => {
 
         <Menu.Divider />
 
-        {/* Logout option */}
-        <Menu.Item leftSection={<IconLogout size={16} />} onClick={handleLogout} color="red">
+        <Menu.Item leftSection={<IconLogout size={16} />} onClick={handleLogout}>
           Sign Out
         </Menu.Item>
       </Menu.Dropdown>
