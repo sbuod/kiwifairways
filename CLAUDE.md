@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A split moves the detail into its own file under `docs/` and leaves a one- or two-line summary and a link here. Likely next candidates:
 - `docs/monthly-job.md`: once the golf.co.nz member-numbers job is built (how it runs, where, what to do when it fails)
 - `docs/deploying.md`: if deploy and GitHub account steps grow
-- `docs/disabled-features.md`: the auth/login re-enable steps below, if more features get parked
+- `docs/disabled-features.md`: if more features get parked
 - `docs/database.md` itself: split per table or move the SQL into `supabase/` once it holds several functions
 
 ## Project Overview
@@ -66,18 +66,12 @@ Main Supabase tables:
 
 **Important**: The Supabase RPC function `courses_with_distance` calculates distances from a user's location to all courses. It is called from `src/pages/index.js` when `userLocation` is set. It lives in the Supabase dashboard, not in this repo; don't change it unless the user asks.
 
-### Authentication Flow
+### Authentication
 
-Authentication is managed via Supabase Auth with a React Context wrapper (`src/components/auth/AuthProvider.jsx`):
-- **Secure OAuth Flow**: Users authenticate via Google OAuth, tokens are verified server-side by Supabase
-- **Session Management**: Supabase keeps the session in the browser's localStorage
-- **By invitation only**: only accounts with a row in `user_profiles` count as signed in (just the owner for now). Anyone else is signed out and sent to `/login` with a friendly message. This is only the polite front door: private data must be protected by row level security in the database
-- **User Object Structure**: Supabase provides user object with `id`, `email`, `user_metadata` (includes `full_name`, `avatar_url`)
-- **AuthContext provides**: `user`, `login()` (async), `logout()` (async), `loading`, `isAuthenticated`, `notice` (message for the login page)
+**Full details are in [docs/authentication.md](docs/authentication.md)**: Google and Supabase settings, which Google account owns what, the sign-in steps and planned changes. Read it before changing anything to do with signing in, and never put secrets or email addresses in it (this repo is public).
 
-Access the auth context in any component with `useAuth()` hook. The login page (`src/pages/login.js`) initiates the OAuth flow by calling `login()`, which redirects to Google then back to the app.
-
-**Important**: Google OAuth credentials are configured in Supabase dashboard, not in environment variables.
+- Google sign-in through Supabase Auth, wrapped in `src/components/auth/AuthProvider.jsx`. Use `useAuth()` in any component
+- By invitation only: accounts need a row in `user_profiles` (just the owner for now). That check is only the polite front door: private data must be protected by row level security in the database
 
 ### Page Structure
 
@@ -101,7 +95,7 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
-Note: Google OAuth credentials (Client ID and Secret) are configured in the Supabase dashboard under Authentication → Providers → Google, not in environment variables.
+Google OAuth credentials are not environment variables: see [docs/authentication.md](docs/authentication.md).
 
 ### Styling
 

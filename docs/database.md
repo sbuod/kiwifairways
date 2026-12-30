@@ -122,7 +122,7 @@ Each course is linked to its golf.co.nz club number (e.g. Akarana = 100), added 
 Filled on 2026-12-28 from golf.co.nz's club list (`FindClubs`) for 329 of 378 courses, only where the email was blank. Left out: golf.co.nz placeholder addresses (`<name>@golf.co.nz`) and a noreply address. Ngaruawahia's is a Golf Waikato accounts address, not the club's own.
 
 - About 40 are a person's own address (often a volunteer secretary), not a club address. The user chose to keep them.
-- The site doesn't display emails yet. The anon key can read every `course_info` column, so they are effectively public anyway. **Before showing emails on the site, check with the user about the personal ones.**
+- The site doesn't display emails yet. The anon key can read every `course_info` column, so they are effectively public anyway. The user is fine with that (decided 2026-12-30), as golf.co.nz already publishes them. **Before showing emails on the site, check with the user about the personal ones.**
 
 ## Where golf.co.nz member numbers come from
 
